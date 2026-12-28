@@ -26,7 +26,7 @@ const archivos = (dir) =>
 
 // 'features/reparto/ui/X.tsx' → { modulo: 'features/reparto', resto: 'ui/X.tsx' }. Sin módulo: código todavía fuera de la estructura.
 function ubicar(ruta) {
-  const partes = relative(src, ruta).split('/');
+  const partes = relative(src, ruta).split(/[\\/]/);
   if (['features', 'platform', 'shared'].includes(partes[0]) && partes.length >= 2)
     return { modulo: partes.slice(0, 2).join('/'), resto: partes.slice(2).join('/') };
   if (['app', 'composicion'].includes(partes[0])) return { modulo: partes[0], resto: partes.slice(1).join('/') };

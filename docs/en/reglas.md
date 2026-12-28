@@ -1,5 +1,5 @@
 ---
-fuente: 65752a621234f53edcac662069f8ec6fe373b627
+fuente: 5c10a30c16a3c80a10e003f15fab0cbb3487cc9a
 ---
 
 # Rules of the vertical slices architecture
@@ -42,7 +42,7 @@ fuente: 65752a621234f53edcac662069f8ec6fe373b627
 | `features/x` | Its own files, only in `index.ts`, `ui/`, `model/`, and `data/`; the `index.ts` of `platform/*` and `shared/*`; the packages in `PERMITIDOS` and, only from `ui/`, those in `FRAMEWORK_UI` | Anything from another feature, including types; `app/`; `composicion/`; other external packages |
 | `platform/x` | Its own files and the packages it wraps | Features, `shared/`, `app/`, `composicion/` |
 | `shared/x` | Other `shared/` modules; the packages in `PERMITIDOS` and, only from `shared/ui`, those in `FRAMEWORK_UI` | Everything else |
-| A feature's `ui/` | `model/` | `data/` |
+| A feature's `ui/` | `model/` | `data/`, `platform/*` |
 | `model/` | `data/`, `shared/*`, its contracts | `ui/`, `platform/*`, `shared/ui`, the UI framework |
 | `model/reglas.ts` | Files in its own `model/` | Everything else, including packages |
 | `data/` | `platform/*`; from `model/`, only types | `ui/`, `shared/ui`, the UI framework |

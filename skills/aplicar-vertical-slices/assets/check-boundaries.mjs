@@ -10,7 +10,8 @@ const ALIAS = '@/'; // alias de tsconfig.json que apunta a la carpeta verificada
 const FRAMEWORK_UI = []; // framework de interfaz: solo ui/ y shared/ui
 const PERMITIDOS = []; // demás paquetes externos para features y shared
 // Con otro alias: un prefijo seguido de una carpeta de la estructura y algo dentro. '@acme/shared' sigue siendo un paquete.
-const OTRO_ALIAS = /^(?:[^./][^/]*\/|[@~#])(features|platform|shared|composicion|app)\/./;
+// '$app/' queda afuera: puede nombrar módulos propios de un framework, no la carpeta app/.
+const OTRO_ALIAS = /^(?:[^./][^/]*\/|[@~#]|\$(?!app\/))(features|platform|shared|composicion|app)\/./;
 const NO_ES_CODIGO = /\.(css|scss|sass|less|styl|json|md|svg|png|jpe?g|gif|webp|avif|ico|woff2?|ttf|otf|mp3|mp4|wav|ogg|webm)$/i;
 const src = resolve(process.argv[2] ?? 'src');
 if (!existsSync(src)) {

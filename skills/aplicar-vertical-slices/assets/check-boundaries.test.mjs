@@ -85,6 +85,10 @@ const prohibidos = [
   ['features/a/model/x.js', "/** @typedef {import('@/features/b').B} B */", /features no puede depender/],
   ['app/rutas.ts', "import(/* nombre b */ '@/features/b/ui/B')", /import profundo, usá la API pública de features\/b/],
   ['features/a/ui/X.ts', "import(/* nombre b */ '@/features/b')", /features no puede depender de features\/b/],
+  ['composicion/x.ts', "import { x } from '$features/recepcion/model/recepcion';", /composicion\/x\.ts → \$features\/recepcion\/model\/recepcion: usá el alias @\/ o corregilo en el script/],
+  ['composicion/x.ts', "import { x } from '$platform/camara';", /composicion\/x\.ts → \$platform\/camara: usá el alias @\/ o corregilo en el script/],
+  ['composicion/x.ts', "import { x } from '$shared/ui';", /composicion\/x\.ts → \$shared\/ui: usá el alias @\/ o corregilo en el script/],
+  ['composicion/x.ts', "import { x } from '$composicion/sesion';", /composicion\/x\.ts → \$composicion\/sesion: usá el alias @\/ o corregilo en el script/],
 ];
 for (const [archivo, codigo, motivo] of prohibidos)
   test(`prohíbe en ${archivo}: ${codigo}`, () => {
@@ -134,6 +138,7 @@ const permitidos = [
   ['features/a/data/x.js', "/** @returns {Promise<import('../model/reglas.js').Pedido[]>} */"],
   ['features/a/data/x.js', "/** @typedef {import('../model/reglas.js').Pedido} Pedido */"],
   ['features/a/data/x.js', "/** @import { Pedido } from '../model/reglas.js' */"],
+  ['composicion/x.ts', "import { irA } from '$app/navegacion';"],
 ];
 for (const [archivo, codigo, script] of permitidos)
   test(`permite los imports normales de ${archivo}`, () => {

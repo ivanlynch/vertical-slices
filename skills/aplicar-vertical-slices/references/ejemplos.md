@@ -49,8 +49,14 @@ export interface DependenciasReparto {
 import type { Ruta } from '../model/reglas';
 
 // shortcut: datos en memoria porque no hay backend definido; reemplazar por el cliente real y traducir acá su DTO y sus errores.
+const iniciadas = new Set<string>();
+
 export async function obtenerRutaAsignada(): Promise<Ruta> {
-  return { id: 'r-1', activa: false, pedidoEnCursoId: null };
+  return { id: 'r-1', activa: iniciadas.has('r-1'), pedidoEnCursoId: null };
+}
+
+export async function guardarInicio(rutaId: string): Promise<void> {
+  iniciadas.add(rutaId);
 }
 ```
 
@@ -59,7 +65,7 @@ export async function obtenerRutaAsignada(): Promise<Ruta> {
 ```ts
 // features/reparto/model/reparto.ts
 import { crearStore } from '@/shared/estado';
-import { obtenerRutaAsignada } from '../data/rutas';
+import { guardarInicio, obtenerRutaAsignada } from '../data/rutas';
 import type { DependenciasReparto } from './dependencias';
 import * as reglas from './reglas';
 
@@ -77,17 +83,21 @@ export function vaciarReparto() {
 }
 
 export async function cargarRuta() {
-  if (store.leer()) return;
+  const antes = store.leer(); // mientras se espera, se sigue viendo
   const pedidaEn = sesion;
   const ruta = await obtenerRutaAsignada();
-  if (pedidaEn === sesion && !store.leer()) store.escribir(ruta); // otro componente pudo cargarla mientras se esperaba
+  if (pedidaEn === sesion && store.leer() === antes) store.escribir(ruta); // si cambió durante la espera, la respuesta es vieja
 }
 
 export async function iniciarRuta(deps: Pick<DependenciasReparto, 'ubicacionDisponible'>) {
   const ubicacionActiva = await deps.ubicacionDisponible();
   const ruta = store.leer(); // se lee después del await: la ruta pudo cambiar mientras se pedía el permiso
   if (!ruta) throw new Error('Todavía no se cargó la ruta');
-  store.escribir(reglas.iniciarRuta(ruta, ubicacionActiva));
+  reglas.iniciarRuta(ruta, ubicacionActiva); // valida antes de guardar
+  const guardadaEn = sesion;
+  await guardarInicio(ruta.id);
+  const actual = store.leer();
+  if (guardadaEn === sesion && actual) store.escribir({ ...actual, activa: true });
 }
 
 /** Consulta puntual que la composición usa para cumplir el contrato de otra feature. */

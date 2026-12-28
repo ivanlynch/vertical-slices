@@ -9,6 +9,7 @@ const FRAMEWORK_UI = []; // framework de interfaz: solo ui/ y shared/ui
 const PERMITIDOS = []; // demás paquetes externos para features y shared
 // Con otro alias: un prefijo seguido de una carpeta de la estructura y algo dentro. '@acme/shared' sigue siendo un paquete.
 const OTRO_ALIAS = /^(?:[^./][^/]*\/|[@~#])(features|platform|shared|composicion|app)\/./;
+const NO_ES_CODIGO = /\.(css|scss|sass|less|styl|json|md|svg|png|jpe?g|gif|webp|avif|ico|woff2?|ttf|otf|mp3|mp4|wav|ogg|webm)$/i;
 const src = resolve(process.argv[2] ?? 'src');
 if (!existsSync(src)) {
   console.error(`${src}: la carpeta a verificar no existe`);
@@ -96,7 +97,8 @@ for (const archivo of archivos(src)) {
     if (['model', 'data'].includes(capaOrigen) && destino.modulo === 'shared/ui') error(`${capaOrigen} no importa shared/ui`);
 
     if (!destino.modulo) {
-      const esCodigo = !/\.(?![jt]sx?$)\w+$/.test(especificador); // global.css o logo.png no cuentan
+      // Por lista de lo que no es código: un punto en el nombre (productos.service) no es una extensión.
+      const esCodigo = !NO_ES_CODIGO.test(especificador);
       // Las pantallas viejas viven en app/ y usan código viejo: avisar por cada una taparía lo que importa la estructura nueva.
       if (origen.modulo && origen.modulo !== 'app' && esCodigo) sinMigrar.push(donde);
       continue;

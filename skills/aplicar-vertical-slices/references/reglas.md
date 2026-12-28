@@ -38,7 +38,7 @@
 | `features/x` | Sus propios archivos, solo en `index.ts`, `ui/`, `model/` y `data/`; `index.ts` de `platform/*` y `shared/*`; los paquetes de `PERMITIDOS` y, solo desde `ui/`, los de `FRAMEWORK_UI` | Cualquier cosa de otra feature, incluidos tipos; `app/`; `composicion/`; otros paquetes externos |
 | `platform/x` | Sus propios archivos y los paquetes que envuelve | Features, `shared/`, `app/`, `composicion/` |
 | `shared/x` | Otros módulos de `shared/`; los paquetes de `PERMITIDOS` y, solo desde `shared/ui`, los de `FRAMEWORK_UI` | Todo lo demás |
-| `ui/` de una feature | `model/` | `data/` |
+| `ui/` de una feature | `model/` | `data/`, `platform/*` |
 | `model/` | `data/`, `shared/*`, sus contratos | `ui/`, `platform/*`, `shared/ui`, el framework de interfaz |
 | `model/reglas.ts` | Archivos de su propio `model/` | Todo lo demás, incluidos los paquetes |
 | `data/` | `platform/*`; de `model/`, solo tipos | `ui/`, `shared/ui`, el framework de interfaz |

@@ -1,5 +1,5 @@
 ---
-fuente: befe0f83825c2052aec03aefae4e19963a77dbcd
+fuente: d71f77404db63f115c58d22ef300a7091ff59fda
 ---
 # Regras da arquitetura vertical slices
 
@@ -85,6 +85,8 @@ Uma feature é dividida quando o seu `model/` tem subdomínios que mudam separad
 ## Outras linguagens
 
 Em um projeto que não está em JavaScript nem TypeScript, valem as mesmas regras. A API pública de cada módulo é o que ele declara público com o mecanismo da linguagem, em vez de um `index.ts`.
+
+Se a linguagem publica pastas inteiras e a API não pode reexportar um tipo de outra pasta, os contratos e os tipos das assinaturas públicas vão em `model/contrato/`, ou em `ui/contrato/` se usam o framework de interface. O módulo publica apenas essas pastas e a da API, para que os casos de uso e as regras continuem privados.
 
 Como as fronteiras são controladas depende da linguagem. Se ela permite usar código de outra pasta sem importá-lo, `composicion/` e cada feature, `platform/<x>` e `shared/<x>` são módulos de compilação próprios, e cada um declara apenas as dependências que a tabela de "Dependências permitidas" permite. Se importa por arquivo ou por pasta, as fronteiras são controladas por uma verificação de fronteiras própria com essa mesma tabela. Os módulos de compilação controlam apenas o que é declarado como dependência. Eles não separam `ui/`, `model/` e `data/` dentro de uma feature nem, se a linguagem permite importá-las sem declará-las, controlam as bibliotecas do sistema, como a de localização ou a de interface: as duas coisas são revisadas à mão ou com uma verificação de fronteiras própria, com essa mesma tabela.
 

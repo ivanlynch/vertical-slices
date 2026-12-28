@@ -1,5 +1,5 @@
 ---
-fuente: befe0f83825c2052aec03aefae4e19963a77dbcd
+fuente: d71f77404db63f115c58d22ef300a7091ff59fda
 ---
 
 # Rules of the vertical slices architecture
@@ -86,6 +86,8 @@ A feature is split when its `model/` has subdomains that change separately and h
 ## Other languages
 
 In a project that isn't in JavaScript or TypeScript, the same rules apply. Each module's public API is what it declares public using the language's mechanism, instead of an `index.ts`.
+
+If the language makes entire folders public and the API can't re-export a type from another folder, the contracts and the types of the public signatures go in `model/contrato/`, or in `ui/contrato/` if they use the UI framework. The module makes only those folders and the API folder public, so that the use cases and the rules stay private.
 
 How boundaries are enforced depends on the language. If it lets you use code from another folder without importing it, `composicion/` and each feature, `platform/<x>`, and `shared/<x>` are their own compilation modules, and each declares only the dependencies allowed by the "Allowed dependencies" table. If it imports by file or by folder, boundaries are enforced by a custom check with that same table. Compilation modules only enforce what is declared as a dependency. They don't separate `ui/`, `model/`, and `data/` within a feature, nor, if the language lets you import them without declaring them, do they control system libraries, such as the location or UI ones: both are reviewed by hand or with a custom check, using that same table.
 

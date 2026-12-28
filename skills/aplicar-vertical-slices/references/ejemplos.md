@@ -172,7 +172,7 @@ export { dependenciasChat, dependenciasReparto } from './dependencias';
 export { conectarSesion } from './sesion';
 ```
 
-`app/` llama a `conectarSesion()` una sola vez al arrancar.
+`app/` llama a `conectarSesion()` una sola vez al arrancar y espera a que termine la lectura de la sesión guardada antes de mostrar una pantalla que carga datos del usuario; mientras tanto muestra el estado de carga.
 
 ## Flujo entre features
 

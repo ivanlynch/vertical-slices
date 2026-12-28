@@ -1,5 +1,5 @@
 ---
-fuente: 5c10a30c16a3c80a10e003f15fab0cbb3487cc9a
+fuente: 214cf4b6b6872150dd3bbba629aa9480dec35e65
 ---
 
 # Rules of the vertical slices architecture
@@ -71,7 +71,7 @@ Stores, repositories, DTOs, mappers, internal components, and use cases that nob
 
 **State.** Each piece of data has a single owning feature and only that feature writes it. In a use case with `await`, the store is read after waiting: if it's read before, writing overwrites any change that happened in between. If the data depends on an id, the store keeps one entry per id, for example `crearStore<Record<string, Mesa>>({})`, and each load looks at and writes only the entry for its id, because the response for a previous id can arrive last. Every time the screen is shown, the load requests the data again even if it's already loaded: meanwhile the previous data is shown, and the response is saved only if that data didn't change during the wait. If the use case saves to the backend, the rule is validated before saving and the backend rejects duplicates, because two simultaneous calls both pass validation. Once the backend has accepted, the action is no longer rejected: a change that doesn't throw is applied to the re-read store, without validating again, and it preserves whatever changed while saving. If the session changed while saving, nothing is written and no error is shown.
 
-**Errors.** Rules and use cases throw `Error` with a message for the user, and `ui/` displays it. `data/` translates technical errors before they reach `model/`.
+**Errors.** Rules and use cases throw `Error` with a message for the user, and `ui/` displays it. `data/` translates technical errors before they reach `model/`. If the application has more than one language, `model/` and `data/` throw the `Error` with a key, such as `sinLugares`, instead of the text. `ui/` stores the key and translates it when rendering, with the project's internationalization mechanism, so that the message changes if the user changes language. `mostrarError`, in `app/`, does the same with the errors from flows and from the session.
 
 **Session.** The composition passes the token to `platform/red`. No other feature imports the session one in order to request data. Each feature with user data exports a command that empties its store, and the composition calls all those commands when the session ends. A load requested in a previous session is discarded: its response isn't saved. The stores and the `platform/red` token belong to a single user; that's why, if the application is also rendered on a server, the session isn't connected there and no user data is loaded. The server renders the loading state and the data is requested on the device, when the screen is shown.
 

@@ -1,5 +1,5 @@
 ---
-fuente: 5c10a30c16a3c80a10e003f15fab0cbb3487cc9a
+fuente: 214cf4b6b6872150dd3bbba629aa9480dec35e65
 ---
 # Regras da arquitetura vertical slices
 
@@ -70,7 +70,7 @@ São sempre privados os stores, os repositórios, os DTOs, os mappers, os compon
 
 **Estado.** Cada dado tem uma única feature dona e só ela o escreve. Em um caso de uso com `await`, o store é lido depois da espera: se for lido antes, a escrita sobrescreve qualquer mudança que tenha acontecido no meio. Se o dado depende de um id, o store guarda um dado por id, por exemplo `crearStore<Record<string, Mesa>>({})`, e cada carga olha e escreve apenas a entrada do seu id, porque a resposta de um id anterior pode chegar por último. Toda vez que a tela é mostrada, a carga pede o dado novamente mesmo que ele já esteja carregado: enquanto isso, o anterior continua visível, e a resposta só é guardada se esse dado não mudou durante a espera. Se o caso de uso salva no backend, a regra é validada antes de salvar e o backend rejeita os duplicados, porque duas chamadas simultâneas passam pela validação. Depois que o backend aceitou, a ação não é mais rejeitada: ao store relido é aplicada uma mudança que não lança, sem validar de novo, e que preserva o que mudou enquanto se salvava. Se a sessão mudou enquanto se salvava, nada é escrito e nenhum erro é mostrado.
 
-**Erros.** As regras e os casos de uso lançam `Error` com uma mensagem para o usuário e `ui/` a mostra. `data/` traduz os erros técnicos antes que cheguem a `model/`.
+**Erros.** As regras e os casos de uso lançam `Error` com uma mensagem para o usuário e `ui/` a mostra. `data/` traduz os erros técnicos antes que cheguem a `model/`. Se a aplicação tem mais de um idioma, `model/` e `data/` lançam o `Error` com uma chave, como `sinLugares`, em vez do texto. `ui/` guarda a chave e a traduz ao renderizar, com o mecanismo de idiomas do projeto, para que o aviso mude se o usuário mudar de idioma. `mostrarError`, em `app/`, faz o mesmo com os erros dos fluxos e da sessão.
 
 **Sessão.** A composição passa o token para `platform/red`. Nenhuma outra feature importa a de sessão para poder pedir dados. Cada feature com dados do usuário exporta um comando que esvazia o seu store, e a composição chama todos esses comandos quando a sessão termina. Uma carga pedida em uma sessão anterior é descartada: a resposta dela não é guardada. Os stores e o token de `platform/red` são de um único usuário; por isso, se a aplicação também é renderizada em um servidor, lá a sessão não é conectada nem são carregados dados do usuário. O servidor renderiza o estado de carregamento e os dados são pedidos no dispositivo, quando a tela é mostrada.
 

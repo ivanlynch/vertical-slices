@@ -110,6 +110,7 @@ const permitidos = [
   ['shared/ui/x.ts', "import { consultar } from '@marco/consultas';", CON_LISTAS],
   ['features/a/ui/x.tsx', "import { consultar } from '@marco/consultas';\nimport x from '@marco/consultas/interno';", CON_LISTAS],
   ['features/a/ui/X.componente', "<script>\nimport { caso } from '../model/caso';\nimport { Boton } from '@/shared/ui';\n</script>"],
+  ['features/a/ui/X.componente', "<style>\n@import '@/shared/ui/formulario.css';\n</style>"],
   ['features/a/estilos.css', "@import '@/features/b/estilos.css';"],
   ['features/a/estilos.scss', '@import "marco/estilos";'],
   ['features/a/README.md', "import { B } from '@/features/b';"],

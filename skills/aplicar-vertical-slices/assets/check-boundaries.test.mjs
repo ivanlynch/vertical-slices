@@ -147,6 +147,21 @@ test('avisa, sin fallar, cuando un módulo usa código viejo', () => {
   assert.match(stdout, /fuera de la estructura:\n.*utils\/fecha/);
 });
 
+for (const viejo of ['@/services/productos.service', '@/components/Precio.componente'])
+  test(`avisa del código viejo con un punto en el nombre: ${viejo}`, () => {
+    const { status, stdout } = verificar('composicion/x.ts', `import { x } from '${viejo}';`);
+    assert.equal(status, 0);
+    assert.ok(stdout.includes(`fuera de la estructura:\n`) && stdout.includes(`→ ${viejo}\n`), stdout);
+  });
+
+test('no avisa de los archivos que no son código', () => {
+  const extensiones = 'css scss sass less styl json md svg png jpg jpeg gif webp avif ico woff woff2 ttf otf mp3 mp4 wav ogg webm';
+  const imports = [...extensiones.split(' ').map((e) => `@/archivo.${e}`), '@/LOGO.PNG'];
+  const { status, stdout } = verificar('composicion/x.ts', imports.map((i) => `import '${i}';`).join('\n'));
+  assert.equal(status, 0);
+  assert.equal(stdout, 'Fronteras OK\n');
+});
+
 test('falla si no encuentra ninguna feature', () => {
   const { status, stderr } = verificar('composicion/x.ts', '', { conFeature: false });
   assert.equal(status, 1);

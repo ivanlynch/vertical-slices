@@ -1,5 +1,5 @@
 ---
-fuente: 14e39ed3fbdd91edc0227aa6a28c27e8407c1df6
+fuente: fa96185c6d8fe33fdaddcb20de53ccd44c09e3a2
 ---
 
 # The layers
@@ -47,11 +47,15 @@ The day there's another place to start the route from, the rule gets copied or f
 ```ts
 // ✓ features/reparto/ui/ListaPedidos.ts
 iniciar.onclick = () => {
-  iniciar.disabled = true;
-  iniciarRuta(deps).catch((e) => {
-    mostrarError(e);
-    iniciar.disabled = false;
-  });
+  guardando = true; // prevents a second tap from saving it twice
+  errorAlIniciar = '';
+  dibujar();
+  iniciarRuta(deps)
+    .catch((e: Error) => { errorAlIniciar = e.message; })
+    .finally(() => {
+      guardando = false;
+      dibujar();
+    });
 };
 ```
 

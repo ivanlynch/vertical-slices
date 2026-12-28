@@ -1,5 +1,5 @@
 ---
-fuente: 57949c434ad771c8c75e537c13d89c9d82e20bd5
+fuente: 2da53ef027f3316775bc1cb7d5492644c0574376
 ---
 # Modelos
 
@@ -148,6 +148,7 @@ export function observarContextoRuta(alCambiar: (contexto: ContextoRuta) => void
 ```ts
 // features/reparto/ui/ListaPedidos.ts — desenha com as funções do navegador, sem framework
 import type { DependenciasReparto } from '../model/dependencias';
+import type { Ruta } from '../model/reglas';
 import { cargarRuta, iniciarRuta, observarRuta } from '../model/reparto';
 
 type Deps = Pick<DependenciasReparto, 'abrirPedido' | 'ubicacionDisponible'>;
@@ -159,12 +160,17 @@ export function ListaPedidos(raiz: HTMLElement, deps: Deps): () => void {
   const aviso = document.createElement('p');
   aviso.setAttribute('role', 'status');
   raiz.replaceChildren(lista, iniciar, aviso);
-  const mostrarError = (e: Error) => { aviso.textContent = e.message; };
 
-  const dejarDeObservar = observarRuta((ruta) => {
-    aviso.textContent = ruta ? '' : 'Carregando a rota…';
+  let ruta: Ruta | null = null;
+  let guardando = false;
+  let errorAlCargar = '';
+  let errorAlIniciar = '';
+
+  // Tudo é calculado junto: um aviso do store não apaga o que a tela já sabe.
+  function dibujar() {
+    aviso.textContent = errorAlIniciar || errorAlCargar || (ruta ? '' : 'Carregando a rota…');
     iniciar.textContent = ruta?.activa ? 'Rota iniciada' : 'Iniciar rota';
-    iniciar.disabled = !ruta || ruta.activa;
+    iniciar.disabled = guardando || !ruta || ruta.activa;
     lista.replaceChildren(...(ruta?.pedidos ?? []).map((pedido) => {
       const item = document.createElement('li');
       const abrir = document.createElement('button');
@@ -173,16 +179,29 @@ export function ListaPedidos(raiz: HTMLElement, deps: Deps): () => void {
       item.append(abrir);
       return item;
     }));
+  }
+
+  const dejarDeObservar = observarRuta((nueva) => {
+    ruta = nueva;
+    errorAlCargar = '';
+    dibujar();
   });
 
   iniciar.onclick = () => {
-    iniciar.disabled = true; // evita que um segundo toque salve duas vezes
-    iniciarRuta(deps).catch((e) => {
-      mostrarError(e);
-      iniciar.disabled = false;
-    });
+    guardando = true; // evita que um segundo toque salve duas vezes
+    errorAlIniciar = '';
+    dibujar();
+    iniciarRuta(deps)
+      .catch((e: Error) => { errorAlIniciar = e.message; })
+      .finally(() => {
+        guardando = false;
+        dibujar();
+      });
   };
-  cargarRuta().catch(mostrarError);
+  cargarRuta().catch((e: Error) => {
+    errorAlCargar = e.message;
+    dibujar();
+  });
 
   return () => {
     dejarDeObservar();
@@ -191,7 +210,7 @@ export function ListaPedidos(raiz: HTMLElement, deps: Deps): () => void {
 }
 ```
 
-Com um framework, muda apenas como se desenha. O resto é igual: recebe por `deps` a parte do contrato que usa; ao ser mostrada, observa a rota e a carrega; ao ser fechada, deixa de observar; e, se algo falhar, mostra a mensagem do erro. Não tem regras, não importa `data/`, não escreve no store e não conhece rotas.
+Com um framework, muda apenas como se desenha. O resto é igual: recebe por `deps` a parte do contrato que usa; ao ser mostrada, observa a rota e a carrega; ao ser fechada, deixa de observar; e, se algo falhar, mostra a mensagem do erro. Não tem regras, não importa `data/`, não escreve no store e não conhece rotas. Um aviso do store não reativa uma ação em andamento nem apaga o erro dela.
 
 ## API pública
 

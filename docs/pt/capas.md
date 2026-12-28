@@ -1,5 +1,5 @@
 ---
-fuente: 14e39ed3fbdd91edc0227aa6a28c27e8407c1df6
+fuente: fa96185c6d8fe33fdaddcb20de53ccd44c09e3a2
 ---
 # As camadas
 
@@ -46,11 +46,15 @@ No dia em que houver outro lugar de onde iniciar a rota, a regra é copiada ou e
 ```ts
 // ✓ features/reparto/ui/ListaPedidos.ts
 iniciar.onclick = () => {
-  iniciar.disabled = true;
-  iniciarRuta(deps).catch((e) => {
-    mostrarError(e);
-    iniciar.disabled = false;
-  });
+  guardando = true; // evita que um segundo toque salve duas vezes
+  errorAlIniciar = '';
+  dibujar();
+  iniciarRuta(deps)
+    .catch((e: Error) => { errorAlIniciar = e.message; })
+    .finally(() => {
+      guardando = false;
+      dibujar();
+    });
 };
 ```
 

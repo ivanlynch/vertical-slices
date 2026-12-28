@@ -1,5 +1,5 @@
 ---
-fuente: 2439bdecade687df529ebce1b98bb1698a525c79
+fuente: 4cee24ad87d84dfd73797a2947d05816f6843e31
 ---
 
 # Rules of the vertical slices architecture
@@ -88,6 +88,8 @@ A feature is split when its `model/` has subdomains that change separately and h
 In a project that isn't in JavaScript or TypeScript, the same rules apply. Each module's public API is what it declares public using the language's mechanism, instead of an `index.ts`.
 
 How boundaries are enforced depends on the language. If it lets you use code from another folder without importing it, `composicion/` and each feature, `platform/<x>`, and `shared/<x>` are their own compilation modules, and each declares only the dependencies allowed by the "Allowed dependencies" table. If it imports by file, boundaries are enforced by a custom check with that same table. The compiler doesn't separate `ui/`, `model/`, and `data/` within a feature: they're reviewed by hand or with a custom check.
+
+If creating a value requires its type's constructor, `data/` can import the data types from `model/` and construct them, but it can't use its rules or its use cases. From `model/`, the custom check accepts in `data/` only the import of those types.
 
 `check-boundaries.mjs` is not installed. To confirm that the enforcement works, add a forbidden use, verify that it fails, and remove it. Where the steps say `package.json` and `npm run`, the project's dependency file and its build and test commands apply. The `shared/estado` store, if needed, is written in the project's language.
 

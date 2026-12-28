@@ -1,5 +1,5 @@
 ---
-fuente: 2439bdecade687df529ebce1b98bb1698a525c79
+fuente: 4cee24ad87d84dfd73797a2947d05816f6843e31
 ---
 # Regras da arquitetura vertical slices
 
@@ -87,6 +87,8 @@ Uma feature é dividida quando o seu `model/` tem subdomínios que mudam separad
 Em um projeto que não está em JavaScript nem TypeScript, valem as mesmas regras. A API pública de cada módulo é o que ele declara público com o mecanismo da linguagem, em vez de um `index.ts`.
 
 Como as fronteiras são controladas depende da linguagem. Se ela permite usar código de outra pasta sem importá-lo, `composicion/` e cada feature, `platform/<x>` e `shared/<x>` são módulos de compilação próprios, e cada um declara apenas as dependências que a tabela de "Dependências permitidas" permite. Se importa por arquivo, as fronteiras são controladas por uma verificação de fronteiras própria com essa mesma tabela. O compilador não separa `ui/`, `model/` e `data/` dentro de uma feature: eles são revisados à mão ou com uma verificação de fronteiras própria.
+
+Se criar um valor exige o construtor do seu tipo, `data/` pode importar os tipos de dados de `model/` e construí-los, mas não pode usar as suas regras nem os seus casos de uso. De `model/`, a verificação de fronteiras própria aceita em `data/` apenas o import desses tipos.
 
 `check-boundaries.mjs` não é instalado. Para confirmar que o controle funciona, adicione um uso proibido, verifique que ele falha e remova-o. Onde os passos dizem `package.json` e `npm run`, valem o arquivo de dependências e os comandos de compilar e testar do projeto. O store de `shared/estado`, se for necessário, é escrito na linguagem do projeto.
 

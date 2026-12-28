@@ -36,7 +36,7 @@
 | `app/` (rutas) | `composicion/`; `index.ts` de features, `platform/*` y `shared/*` | Internos de cualquier módulo |
 | `composicion/` | `index.ts` de features, `platform/*` y `shared/*` | `app/`, internos de cualquier módulo |
 | `features/x` | Sus propios archivos, solo en `index.ts`, `ui/`, `model/` y `data/`; `index.ts` de `platform/*` y `shared/*`; los paquetes de `PERMITIDOS` y, solo desde `ui/`, los de `FRAMEWORK_UI` | Cualquier cosa de otra feature, incluidos tipos; `app/`; `composicion/`; otros paquetes externos |
-| `platform/x` | Sus propios archivos | Features, `shared/`, `app/`, `composicion/` |
+| `platform/x` | Sus propios archivos y los paquetes que envuelve | Features, `shared/`, `app/`, `composicion/` |
 | `shared/x` | Otros módulos de `shared/`; los paquetes de `PERMITIDOS` y, solo desde `shared/ui`, los de `FRAMEWORK_UI` | Todo lo demás |
 | `ui/` de una feature | `model/` | `data/` |
 | `model/` | `data/`, `shared/*`, sus contratos | `ui/`, `platform/*`, `shared/ui`, el framework de interfaz |
@@ -93,4 +93,4 @@ Si el lenguaje importa carpetas enteras y no admite ciclos entre ellas, las regl
 
 `check-boundaries.mjs` no se instala. Para confirmar que el control funciona, agregá un uso prohibido, comprobá que falla y sacalo. Si las bibliotecas del sistema se importan sin declararlas, repetí la prueba con una, por ejemplo la de ubicación en la `ui/` de una feature: si no falla, revisalas a mano. Donde los pasos dicen `package.json` y `npm run`, valen el archivo de dependencias y los comandos de compilar y testear del proyecto. El store de `shared/estado`, si hace falta, se escribe en el lenguaje del proyecto. Un oyente tiene que poder dejar de observar durante un aviso: los demás reciben ese aviso igual y el que se fue no recibe ninguno más.
 
-Si el lenguaje usa más de un hilo, los casos de uso y todo lo que lee o escribe un store corren en el hilo de la interfaz. En otro hilo va solo la espera que bloquea (red, disco), en `data/` o `platform/`, y su resultado vuelve al hilo de la interfaz. Si no, dos escrituras a la vez pueden perder un cambio, y el store, que avisa en el hilo que escribe, hace que la pantalla se dibuje fuera del suyo.
+Si el lenguaje usa más de un hilo, los casos de uso y todo lo que lee o escribe un store corren en el hilo de la interfaz. En otro hilo va solo la espera que bloquea (red, disco), en `data/` o `platform/`, y su resultado vuelve al hilo de la interfaz. Si el lenguaje no lo devuelve por su cuenta, lo hace una función de `platform/`, por ejemplo `correrEnSegundoPlano(tarea)`, que puede usar la del framework de interfaz: `data/` le pasa la espera y recibe el resultado ya en ese hilo. Si un store se escribe desde otro hilo, dos escrituras a la vez pueden perder un cambio, y el store, que avisa en el hilo que escribe, hace que la pantalla se dibuje fuera del suyo.

@@ -1,5 +1,5 @@
 ---
-fuente: d71f77404db63f115c58d22ef300a7091ff59fda
+fuente: 65752a621234f53edcac662069f8ec6fe373b627
 ---
 
 # Rules of the vertical slices architecture
@@ -40,7 +40,7 @@ fuente: d71f77404db63f115c58d22ef300a7091ff59fda
 | `app/` (routes) | `composicion/`; the `index.ts` of features, `platform/*`, and `shared/*` | Internals of any module |
 | `composicion/` | The `index.ts` of features, `platform/*`, and `shared/*` | `app/`, internals of any module |
 | `features/x` | Its own files, only in `index.ts`, `ui/`, `model/`, and `data/`; the `index.ts` of `platform/*` and `shared/*`; the packages in `PERMITIDOS` and, only from `ui/`, those in `FRAMEWORK_UI` | Anything from another feature, including types; `app/`; `composicion/`; other external packages |
-| `platform/x` | Its own files | Features, `shared/`, `app/`, `composicion/` |
+| `platform/x` | Its own files and the packages it wraps | Features, `shared/`, `app/`, `composicion/` |
 | `shared/x` | Other `shared/` modules; the packages in `PERMITIDOS` and, only from `shared/ui`, those in `FRAMEWORK_UI` | Everything else |
 | A feature's `ui/` | `model/` | `data/` |
 | `model/` | `data/`, `shared/*`, its contracts | `ui/`, `platform/*`, `shared/ui`, the UI framework |
@@ -97,4 +97,4 @@ If the language imports whole folders and doesn't allow cycles between them, the
 
 `check-boundaries.mjs` is not installed. To confirm that the enforcement works, add a forbidden use, verify that it fails, and remove it. If system libraries are imported without declaring them, repeat the test with one, for example the location one in a feature's `ui/`: if it doesn't fail, review them by hand. Where the steps say `package.json` and `npm run`, the project's dependency file and its build and test commands apply. The `shared/estado` store, if needed, is written in the project's language. A listener must be able to stop observing during a notification: the others still receive that notification, and the one that left doesn't receive any more.
 
-If the language uses more than one thread, use cases and everything that reads or writes a store run on the UI thread. Only the blocking wait (network, disk) goes on another thread, in `data/` or `platform/`, and its result returns to the UI thread. Otherwise, two simultaneous writes can lose a change, and the store, which notifies on the thread that writes, causes the screen to be drawn off its own thread.
+If the language uses more than one thread, use cases and everything that reads or writes a store run on the UI thread. Only the blocking wait (network, disk) goes on another thread, in `data/` or `platform/`, and its result returns to the UI thread. If the language doesn't return it on its own, a function in `platform/` does, for example `correrEnSegundoPlano(tarea)`, which can use the UI framework's: `data/` passes it the wait and receives the result already on that thread. If a store is written from another thread, two simultaneous writes can lose a change, and the store, which notifies on the thread that writes, causes the screen to be drawn off its own thread.

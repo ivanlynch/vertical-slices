@@ -1,5 +1,5 @@
 ---
-fuente: d71f77404db63f115c58d22ef300a7091ff59fda
+fuente: 65752a621234f53edcac662069f8ec6fe373b627
 ---
 # Regras da arquitetura vertical slices
 
@@ -39,7 +39,7 @@ fuente: d71f77404db63f115c58d22ef300a7091ff59fda
 | `app/` (rotas) | `composicion/`; `index.ts` de features, `platform/*` e `shared/*` | Internos de qualquer módulo |
 | `composicion/` | `index.ts` de features, `platform/*` e `shared/*` | `app/`, internos de qualquer módulo |
 | `features/x` | Seus próprios arquivos, apenas em `index.ts`, `ui/`, `model/` e `data/`; `index.ts` de `platform/*` e `shared/*`; os pacotes de `PERMITIDOS` e, apenas a partir de `ui/`, os de `FRAMEWORK_UI` | Qualquer coisa de outra feature, incluindo tipos; `app/`; `composicion/`; outros pacotes externos |
-| `platform/x` | Seus próprios arquivos | Features, `shared/`, `app/`, `composicion/` |
+| `platform/x` | Seus próprios arquivos e os pacotes que ela envolve | Features, `shared/`, `app/`, `composicion/` |
 | `shared/x` | Outros módulos de `shared/`; os pacotes de `PERMITIDOS` e, apenas a partir de `shared/ui`, os de `FRAMEWORK_UI` | Todo o resto |
 | `ui/` de uma feature | `model/` | `data/` |
 | `model/` | `data/`, `shared/*`, seus contratos | `ui/`, `platform/*`, `shared/ui`, o framework de interface |
@@ -96,4 +96,4 @@ Se a linguagem importa pastas inteiras e não admite ciclos entre elas, as regra
 
 `check-boundaries.mjs` não é instalado. Para confirmar que o controle funciona, adicione um uso proibido, verifique que ele falha e remova-o. Se as bibliotecas do sistema são importadas sem serem declaradas, repita o teste com uma, por exemplo a de localização na `ui/` de uma feature: se não falhar, revise-as à mão. Onde os passos dizem `package.json` e `npm run`, valem o arquivo de dependências e os comandos de compilar e testar do projeto. O store de `shared/estado`, se for necessário, é escrito na linguagem do projeto. Um ouvinte precisa poder deixar de observar durante uma notificação: os demais recebem essa notificação do mesmo jeito e quem saiu não recebe mais nenhuma.
 
-Se a linguagem usa mais de uma thread, os casos de uso e tudo o que lê ou escreve um store rodam na thread da interface. Em outra thread vai apenas a espera que bloqueia (rede, disco), em `data/` ou `platform/`, e o resultado dela volta para a thread da interface. Caso contrário, duas escritas ao mesmo tempo podem perder uma mudança, e o store, que notifica na thread que escreve, faz com que a tela seja desenhada fora da thread dela.
+Se a linguagem usa mais de uma thread, os casos de uso e tudo o que lê ou escreve um store rodam na thread da interface. Em outra thread vai apenas a espera que bloqueia (rede, disco), em `data/` ou `platform/`, e o resultado dela volta para a thread da interface. Se a linguagem não o devolve por conta própria, quem faz isso é uma função de `platform/`, por exemplo `correrEnSegundoPlano(tarea)`, que pode usar a do framework de interface: `data/` passa a espera para ela e recebe o resultado já nessa thread. Se um store é escrito a partir de outra thread, duas escritas ao mesmo tempo podem perder uma mudança, e o store, que notifica na thread que escreve, faz com que a tela seja desenhada fora da thread dela.

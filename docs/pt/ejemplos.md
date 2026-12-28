@@ -1,5 +1,5 @@
 ---
-fuente: f9bda894097015bb021665d807f0ddc4975cd7b8
+fuente: a4d020fd97833e76303d653a18a168fc5130e521
 ---
 # Modelos
 
@@ -156,14 +156,15 @@ export const dependenciasChat: DependenciasChat = {
 
 ```ts
 // composicion/sesion.ts — observarToken, da feature sesion, informa o token atual e cada mudança, com null ao sair
-import { vaciarReparto } from '@/features/reparto';
+import { cargarRuta, vaciarReparto } from '@/features/reparto';
 import { observarToken } from '@/features/sesion';
 import { usarToken } from '@/platform/red';
 
-export function conectarSesion(): () => void {
+export function conectarSesion(alFallar: (e: Error) => void): () => void {
   return observarToken((token) => {
     usarToken(token);
-    if (!token) vaciarReparto();
+    if (token) cargarRuta().catch(alFallar);
+    else vaciarReparto();
   });
 }
 ```
@@ -175,7 +176,7 @@ export { dependenciasChat, dependenciasReparto } from './dependencias';
 export { conectarSesion } from './sesion';
 ```
 
-`app/` chama `conectarSesion()` uma única vez na inicialização e espera terminar a leitura da sessão salva antes de mostrar uma tela que carrega dados do usuário; enquanto isso, mostra o estado de carregamento.
+`app/` chama `conectarSesion(mostrarError)` uma única vez na inicialização, em que `mostrarError` é a função que mostra o erro ao usuário, e espera terminar a leitura da sessão salva antes de mostrar uma tela que carrega dados do usuário; enquanto isso, mostra o estado de carregamento.
 
 ## Fluxo entre features
 
@@ -200,7 +201,7 @@ export function iniciarFlujoOperarRuta(alFallar: (e: Error) => void): () => void
 }
 ```
 
-`app/` chama `iniciarFlujoOperarRuta(mostrarError)` uma única vez na inicialização. Como o fluxo não tem tela, `mostrarError` é a função que mostra o erro ao usuário. Os comandos são enfileirados porque o de parar pode chegar enquanto o de iniciar ainda está esperando. Além disso, o fluxo recebe um aviso a cada mudança do store, então os comandos que ele chama precisam poder ser repetidos sem efeito: `iniciarSeguimiento` com o acompanhamento já ativo apenas atualiza o contexto.
+`app/` chama `iniciarFlujoOperarRuta(mostrarError)` uma única vez na inicialização. Ele recebe a mesma função porque o fluxo não tem tela. Os comandos são enfileirados porque o de parar pode chegar enquanto o de iniciar ainda está esperando. Além disso, o fluxo recebe um aviso a cada mudança do store, então os comandos que ele chama precisam poder ser repetidos sem efeito: `iniciarSeguimiento` com o acompanhamento já ativo apenas atualiza o contexto.
 
 ## Rota
 

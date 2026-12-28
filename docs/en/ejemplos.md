@@ -1,5 +1,5 @@
 ---
-fuente: f9bda894097015bb021665d807f0ddc4975cd7b8
+fuente: a4d020fd97833e76303d653a18a168fc5130e521
 ---
 
 # Templates
@@ -157,14 +157,15 @@ export const dependenciasChat: DependenciasChat = {
 
 ```ts
 // composicion/sesion.ts — observarToken, from the sesion feature, reports the current token and every change, with null on sign-out
-import { vaciarReparto } from '@/features/reparto';
+import { cargarRuta, vaciarReparto } from '@/features/reparto';
 import { observarToken } from '@/features/sesion';
 import { usarToken } from '@/platform/red';
 
-export function conectarSesion(): () => void {
+export function conectarSesion(alFallar: (e: Error) => void): () => void {
   return observarToken((token) => {
     usarToken(token);
-    if (!token) vaciarReparto();
+    if (token) cargarRuta().catch(alFallar);
+    else vaciarReparto();
   });
 }
 ```
@@ -176,7 +177,7 @@ export { dependenciasChat, dependenciasReparto } from './dependencias';
 export { conectarSesion } from './sesion';
 ```
 
-`app/` calls `conectarSesion()` only once at startup and waits for the read of the saved session to finish before showing a screen that loads user data; meanwhile it shows the loading state.
+`app/` calls `conectarSesion(mostrarError)` only once at startup, where `mostrarError` is the function that shows the error to the user, and waits for the read of the saved session to finish before showing a screen that loads user data; meanwhile it shows the loading state.
 
 ## Flow between features
 
@@ -201,7 +202,7 @@ export function iniciarFlujoOperarRuta(alFallar: (e: Error) => void): () => void
 }
 ```
 
-`app/` calls `iniciarFlujoOperarRuta(mostrarError)` only once at startup. Since the flow has no screen, `mostrarError` is the function that shows the error to the user. The commands are queued because a stop can arrive while a start is still waiting. Also, the flow is notified of every store change, so the commands it calls must be repeatable without effect: `iniciarSeguimiento` with tracking already active only updates the context.
+`app/` calls `iniciarFlujoOperarRuta(mostrarError)` only once at startup. It receives the same function because the flow has no screen. The commands are queued because a stop can arrive while a start is still waiting. Also, the flow is notified of every store change, so the commands it calls must be repeatable without effect: `iniciarSeguimiento` with tracking already active only updates the context.
 
 ## Route
 

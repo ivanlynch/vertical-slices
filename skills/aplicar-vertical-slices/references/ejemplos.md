@@ -1,6 +1,6 @@
 # Plantillas
 
-Ejemplos tomados de una app de reparto con tres features (`reparto`, `seguimiento`, `chat-consumidor`). Reemplazá los nombres por los del dominio del proyecto. Están en el orden en que conviene escribir una feature: reglas, contrato, datos, caso de uso, pantalla, API pública y composición.
+Ejemplos tomados de una app de reparto. Quien reparte ve los pedidos del día y toca «Iniciar ruta», que solo funciona con la ubicación activa. Desde ese momento la app registra por dónde va y le permite escribirle a quien recibe el pedido en curso. Son tres features: `reparto`, `seguimiento` y `chat-consumidor`. Reemplazá los nombres por los del dominio del proyecto. Están en el orden en que conviene escribir una feature: reglas, contrato, datos, caso de uso, pantalla, API pública y composición.
 
 ## Regla pura y su test
 
@@ -8,12 +8,16 @@ El test de este ejemplo y la configuración que le sigue son para el proyecto si
 
 ```ts
 // features/reparto/model/reglas.ts — sin framework, sin red, sin plataforma
-export interface Ruta { id: string; activa: boolean; pedidoEnCursoId: string | null }
+export interface Pedido { id: string; direccion: string }
+export interface Ruta { id: string; activa: boolean; pedidos: Pedido[]; pedidoEnCursoId: string | null }
 
-export function iniciarRuta(ruta: Ruta, ubicacionActiva: boolean): Ruta {
+/** Devuelve lo que cambia en la ruta al iniciarla, o lanza el motivo por el que no se puede. */
+export function iniciarRuta(ruta: Ruta, ubicacionActiva: boolean): Pick<Ruta, 'activa' | 'pedidoEnCursoId'> {
+  const [primero] = ruta.pedidos;
   if (ruta.activa) throw new Error('La ruta ya está iniciada');
+  if (!primero) throw new Error('La ruta no tiene pedidos');
   if (!ubicacionActiva) throw new Error('Activá la ubicación para iniciar la ruta');
-  return { ...ruta, activa: true };
+  return { activa: true, pedidoEnCursoId: primero.id };
 }
 ```
 
@@ -23,8 +27,14 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { iniciarRuta } from './reglas.ts';
 
+const ruta = { id: 'r1', activa: false, pedidos: [{ id: 'p1', direccion: 'Mitre 120' }], pedidoEnCursoId: null };
+
+test('al iniciar, el primer pedido queda en curso', () => {
+  assert.deepEqual(iniciarRuta(ruta, true), { activa: true, pedidoEnCursoId: 'p1' });
+});
+
 test('no inicia la ruta sin ubicación', () => {
-  assert.throws(() => iniciarRuta({ id: 'r1', activa: false, pedidoEnCursoId: null }, false), /ubicación/);
+  assert.throws(() => iniciarRuta(ruta, false), /ubicación/);
 });
 ```
 
@@ -46,19 +56,38 @@ export interface DependenciasReparto {
 
 ```ts
 // features/reparto/data/rutas.ts — de model solo importa tipos
+import { ErrorDeRed, pedir } from '@/platform/red';
 import type { Ruta } from '../model/reglas';
 
-// shortcut: datos en memoria porque no hay backend definido; reemplazar por el cliente real y traducir acá su DTO y sus errores.
-const iniciadas = new Set<string>();
+// Lo que manda el backend, con sus nombres. No sale de este archivo.
+interface RutaDTO {
+  route_id: string;
+  status: 'PENDING' | 'STARTED';
+  stops: { order_id: string; address: string }[];
+  current_order_id: string | null;
+}
 
 export async function obtenerRutaAsignada(): Promise<Ruta> {
-  return { id: 'r-1', activa: iniciadas.has('r-1'), pedidoEnCursoId: null };
+  const dto = await pedir<RutaDTO>('GET', '/routes/today').catch(() => {
+    throw new Error('No se pudo cargar la ruta. Revisá la conexión.');
+  });
+  return {
+    id: dto.route_id,
+    activa: dto.status === 'STARTED',
+    pedidos: dto.stops.map((parada) => ({ id: parada.order_id, direccion: parada.address })),
+    pedidoEnCursoId: dto.current_order_id,
+  };
 }
 
 export async function guardarInicio(rutaId: string): Promise<void> {
-  iniciadas.add(rutaId);
+  await pedir('POST', `/routes/${rutaId}/start`).catch((e) => {
+    const repetida = e instanceof ErrorDeRed && e.estado === 409; // el backend rechaza iniciar dos veces
+    throw new Error(repetida ? 'La ruta ya está iniciada' : 'No se pudo iniciar la ruta. Probá de nuevo.');
+  });
 }
 ```
+
+Si todavía no hay backend, estas mismas funciones devuelven datos en memoria, con un comentario `shortcut:` que diga qué reemplazar. El resto de la feature no cambia cuando llega el real.
 
 ## Caso de uso con estado
 
@@ -93,11 +122,11 @@ export async function iniciarRuta(deps: Pick<DependenciasReparto, 'ubicacionDisp
   const ubicacionActiva = await deps.ubicacionDisponible();
   const ruta = store.leer(); // se lee después del await: la ruta pudo cambiar mientras se pedía el permiso
   if (!ruta) throw new Error('Todavía no se cargó la ruta');
-  reglas.iniciarRuta(ruta, ubicacionActiva); // valida antes de guardar
+  const cambio = reglas.iniciarRuta(ruta, ubicacionActiva); // valida antes de guardar
   const guardadaEn = sesion;
   await guardarInicio(ruta.id);
   const actual = store.leer();
-  if (guardadaEn === sesion && actual) store.escribir({ ...actual, activa: true });
+  if (guardadaEn === sesion && actual) store.escribir({ ...actual, ...cambio });
 }
 
 /** Consulta puntual que la composición usa para cumplir el contrato de otra feature. */
@@ -113,7 +142,53 @@ export function observarContextoRuta(alCambiar: (contexto: ContextoRuta) => void
 
 ## Pantalla
 
-`features/reparto/ui/ListaPedidos` recibe por `deps` la parte del contrato que usa (`ubicacionDisponible`). Al mostrarse llama a `observarRuta`, conectada con el mecanismo de su framework, y a `cargarRuta`; al cerrarse deja de observar. El botón para iniciar la ruta llama a `iniciarRuta(deps)` y, si una carga o una regla fallan, muestra el mensaje del error. Sin reglas, sin `data/`, sin escribir el store y sin rutas.
+```ts
+// features/reparto/ui/ListaPedidos.ts — dibuja con las funciones del navegador, sin framework
+import type { DependenciasReparto } from '../model/dependencias';
+import { cargarRuta, iniciarRuta, observarRuta } from '../model/reparto';
+
+type Deps = Pick<DependenciasReparto, 'abrirPedido' | 'ubicacionDisponible'>;
+
+/** Dibuja la pantalla en `raiz` y devuelve la función que la cierra. */
+export function ListaPedidos(raiz: HTMLElement, deps: Deps): () => void {
+  const lista = document.createElement('ul');
+  const iniciar = document.createElement('button');
+  const aviso = document.createElement('p');
+  aviso.setAttribute('role', 'status');
+  raiz.replaceChildren(lista, iniciar, aviso);
+  const mostrarError = (e: Error) => { aviso.textContent = e.message; };
+
+  const dejarDeObservar = observarRuta((ruta) => {
+    aviso.textContent = ruta ? '' : 'Cargando la ruta…';
+    iniciar.textContent = ruta?.activa ? 'Ruta iniciada' : 'Iniciar ruta';
+    iniciar.disabled = !ruta || ruta.activa;
+    lista.replaceChildren(...(ruta?.pedidos ?? []).map((pedido) => {
+      const item = document.createElement('li');
+      const abrir = document.createElement('button');
+      abrir.textContent = pedido.direccion;
+      abrir.onclick = () => deps.abrirPedido(pedido.id); // no sabe a qué ruta lleva
+      item.append(abrir);
+      return item;
+    }));
+  });
+
+  iniciar.onclick = () => {
+    iniciar.disabled = true; // evita que un segundo toque lo guarde dos veces
+    iniciarRuta(deps).catch((e) => {
+      mostrarError(e);
+      iniciar.disabled = false;
+    });
+  };
+  cargarRuta().catch(mostrarError);
+
+  return () => {
+    dejarDeObservar();
+    raiz.replaceChildren();
+  };
+}
+```
+
+Con un framework cambia solo cómo se dibuja. Lo demás es igual: recibe por `deps` la parte del contrato que usa; al mostrarse observa la ruta y la carga; al cerrarse deja de observar; y si algo falla, muestra el mensaje del error. No tiene reglas, no importa `data/`, no escribe el store y no conoce rutas.
 
 ## API pública
 
@@ -124,6 +199,36 @@ export { DetallePedido } from './ui/DetallePedido';
 export { cargarRuta, observarContextoRuta, pedidoAbierto, vaciarReparto } from './model/reparto';
 export type { ContextoRuta } from './model/reparto';
 export type { DependenciasReparto } from './model/dependencias';
+```
+
+## La feature que consume un contrato
+
+```ts
+// features/chat-consumidor/model/dependencias.ts — lo que el chat necesita, dicho en sus palabras
+export interface DependenciasChat {
+  pedidoAbierto(pedidoId: string): Promise<boolean>;
+}
+```
+
+```ts
+// features/chat-consumidor/model/reglas.ts
+export function prepararMensaje(texto: string, pedidoAbierto: boolean): string {
+  if (!pedidoAbierto) throw new Error('El pedido ya no está en curso');
+  if (!texto.trim()) throw new Error('Escribí un mensaje');
+  return texto.trim();
+}
+```
+
+```ts
+// features/chat-consumidor/model/mensajes.ts — no sabe qué feature responde por el pedido
+import { guardarMensaje } from '../data/mensajes';
+import type { DependenciasChat } from './dependencias';
+import { prepararMensaje } from './reglas';
+
+export async function enviarMensaje(deps: DependenciasChat, pedidoId: string, texto: string) {
+  const mensaje = prepararMensaje(texto, await deps.pedidoAbierto(pedidoId));
+  await guardarMensaje(pedidoId, mensaje);
+}
 ```
 
 ## Composición
@@ -202,9 +307,18 @@ export function iniciarFlujoOperarRuta(alFallar: (e: Error) => void): () => void
 
 ## Ruta
 
-La ruta de un pedido, en `app/`, recibe el id del pedido de la navegación y muestra `DetallePedido`, importada de `@/features/reparto`, pasándole `pedidoId` y `deps={dependenciasReparto}`, de `@/composicion`. No tiene reglas, estado ni acceso a datos.
+```ts
+// app/pedido.ts — la ruta de un pedido: junta la pantalla con lo que necesita
+import { dependenciasReparto } from '@/composicion';
+import { DetallePedido } from '@/features/reparto';
 
-## Capacidad de plataforma
+export const abrirRutaPedido = (raiz: HTMLElement, datos: { id: string }) =>
+  DetallePedido(raiz, { pedidoId: datos.id, deps: dependenciasReparto });
+```
+
+La navegación le da el id del pedido. No tiene reglas, estado ni acceso a datos.
+
+## Capacidades de plataforma
 
 ```ts
 // platform/ubicacion/index.ts — devuelve posiciones, no sabe qué es un pedido
@@ -214,4 +328,35 @@ export async function ubicacionDisponible(): Promise<boolean> {
   if (!(await gps.servicioActivo())) return false;
   return (await gps.pedirPermiso()).concedido;
 }
+```
+
+```ts
+// platform/red/index.ts — hace peticiones, no sabe qué se pide ni qué decirle al usuario si falla
+const SERVIDOR = 'https://api.ejemplo.com';
+let token: string | null = null;
+
+export const usarToken = (nuevo: string | null) => { token = nuevo; };
+
+export class ErrorDeRed extends Error {
+  estado: number;
+  constructor(estado: number) {
+    super(`El servidor respondió ${estado}`);
+    this.estado = estado;
+  }
+}
+
+export async function pedir<T>(metodo: 'GET' | 'POST', ruta: string, cuerpo?: unknown): Promise<T> {
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (token) headers.Authorization = `Bearer ${token}`;
+  const respuesta = await fetch(SERVIDOR + ruta, { method: metodo, headers, body: JSON.stringify(cuerpo) });
+  if (!respuesta.ok) throw new ErrorDeRed(respuesta.status);
+  return respuesta.status === 204 ? (undefined as T) : respuesta.json();
+}
+```
+
+```ts
+// platform/navegacion/index.ts — el único archivo que importa el paquete que navega
+import { navegador } from 'marco-navegacion'; // el paquete que use el proyecto
+
+export const navegar = (destino: string, datos: Record<string, string>) => navegador.ir(destino, datos);
 ```

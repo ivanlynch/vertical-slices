@@ -35,7 +35,7 @@ features/reparto/
   data/         # backend y plataforma
 ```
 
-`ui` usa `model` y `model` usa `data`. El framework de interfaz aparece solo en `ui/`: las reglas y los casos de uso no saben con qué se dibuja la pantalla, y por eso se pueden probar sin ella.
+`ui` usa `model` y `model` usa `data`. El framework de interfaz aparece solo en `ui/`: las reglas y los casos de uso no saben con qué se dibuja la pantalla, y por eso se pueden probar sin ella. La página de [capas](./capas) explica qué hace cada una, con un caso de punta a punta.
 
 ## Cómo colaboran dos features
 
@@ -71,4 +71,4 @@ Conviene cuando la aplicación tiene varios temas que cambian por motivos distin
 
 Tiene un costo: cada colaboración entre features suma un contrato y una línea en la composición. En una aplicación de una o dos pantallas que no va a crecer, ese trabajo no se recupera.
 
-Las [reglas](./reglas) explican cada decisión y los [ejemplos](./ejemplos) muestran el código completo de estas piezas.
+Las [capas](./capas) se explican una por una en su página, las [reglas](./reglas) dicen el porqué de cada decisión y los [ejemplos](./ejemplos) muestran el código completo de estas piezas.

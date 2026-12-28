@@ -7,6 +7,7 @@ const REFERENCIAS = 'skills/aplicar-vertical-slices/references';
 const FUENTES = {
   index: 'docs/index.md',
   introduccion: 'docs/introduccion.md',
+  capas: 'docs/capas.md',
   empezar: 'docs/empezar.md',
   reglas: `${REFERENCIAS}/reglas.md`,
   ejemplos: `${REFERENCIAS}/ejemplos.md`,

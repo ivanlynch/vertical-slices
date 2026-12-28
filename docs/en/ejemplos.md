@@ -1,5 +1,5 @@
 ---
-fuente: 2da53ef027f3316775bc1cb7d5492644c0574376
+fuente: 08725f4136c1d31412d1f66f5dd812526788e24e
 ---
 
 # Templates
@@ -211,7 +211,7 @@ export function ListaPedidos(raiz: HTMLElement, deps: Deps): () => void {
 }
 ```
 
-With a framework, only the way it draws changes. Everything else is the same: it receives through `deps` the part of the contract it uses; when shown, it observes the route and loads it; when closed, it stops observing; and if something fails, it shows the error message. It has no rules, doesn't import `data/`, doesn't write to the store, and knows no routes. A store update doesn't re-enable an action in progress or clear its error.
+With a framework, only the way it draws changes. Everything else is the same: it receives through `deps` the part of the contract it uses; when shown, it observes the route and loads it; when closed, it stops observing and, if an action was still waiting, the action finishes anyway, but the screen no longer navigates; and if something fails, it shows the error message. It has no rules, doesn't import `data/`, doesn't write to the store, and knows no routes. A store update doesn't re-enable an action in progress or clear its error.
 
 ## Public API
 

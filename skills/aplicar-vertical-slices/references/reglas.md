@@ -83,9 +83,11 @@ Una feature se divide cuando su `model/` tiene subdominios que cambian por separ
 
 En un proyecto que no está en JavaScript ni TypeScript valen las mismas reglas. La API pública de cada módulo es lo que declara público con el mecanismo del lenguaje, en vez de un `index.ts`.
 
-Cómo se controlan las fronteras depende del lenguaje. Si deja usar código de otra carpeta sin importarlo, `composicion/` y cada feature, `platform/<x>` y `shared/<x>` son módulos de compilación propios, y cada uno declara solo las dependencias que permite la tabla de "Dependencias permitidas". Si importa por archivo, las fronteras las controla un chequeo propio con esa misma tabla. El compilador no separa `ui/`, `model/` y `data/` dentro de una feature: se revisan a mano o con un chequeo propio.
+Cómo se controlan las fronteras depende del lenguaje. Si deja usar código de otra carpeta sin importarlo, `composicion/` y cada feature, `platform/<x>` y `shared/<x>` son módulos de compilación propios, y cada uno declara solo las dependencias que permite la tabla de "Dependencias permitidas". Si importa por archivo o por carpeta, las fronteras las controla un chequeo propio con esa misma tabla. El compilador no separa `ui/`, `model/` y `data/` dentro de una feature: se revisan a mano o con un chequeo propio.
 
 Si crear un valor exige el constructor de su tipo, `data/` puede importar los tipos de datos de `model/` y construirlos, pero no puede usar sus reglas ni sus casos de uso. De `model/`, el chequeo propio acepta en `data/` solo el import de esos tipos.
+
+Si el lenguaje importa carpetas enteras y no admite ciclos entre ellas, las reglas y los tipos de datos van en `model/reglas/`, que no importa nada de la feature. De `model/`, `data/` importa solo `model/reglas/`. Los casos de uso siguen en `model/` e importan `data/` y `model/reglas/`.
 
 `check-boundaries.mjs` no se instala. Para confirmar que el control funciona, agregá un uso prohibido, comprobá que falla y sacalo. Donde los pasos dicen `package.json` y `npm run`, valen el archivo de dependencias y los comandos de compilar y testear del proyecto. El store de `shared/estado`, si hace falta, se escribe en el lenguaje del proyecto. Un oyente tiene que poder dejar de observar durante un aviso: los demás reciben ese aviso igual y el que se fue no recibe ninguno más.
 

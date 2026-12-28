@@ -34,6 +34,8 @@ function ubicar(ruta) {
 }
 
 const capa = (resto) => resto.split('/')[0];
+// La raíz del módulo o su index. Con módulos nativos el import tiene que nombrar el archivo.
+const esIndex = (resto) => /^(index(\.[jt]sx?)?)?$/.test(resto);
 const puede = {
   app: () => true,
   composicion: (destino) => destino !== 'app',
@@ -100,14 +102,14 @@ for (const archivo of archivos(src)) {
       continue;
     }
     if (mismoModulo) {
-      if (destino.resto === '' || destino.resto === 'index') error('un módulo no se importa a sí mismo por su index (ciclo)');
+      if (esIndex(destino.resto)) error('un módulo no se importa a sí mismo por su index (ciclo)');
       if (capaOrigen === 'ui' && capa(destino.resto) === 'data') error('ui no importa data');
       if (['model', 'data'].includes(capaOrigen) && capa(destino.resto) === 'ui') error('solo ui y el index importan ui');
       if (capaOrigen === 'data' && capa(destino.resto) === 'model' && !soloTipo)
         error('data importa de model solo tipos (import type)');
       continue;
     }
-    if (destino.resto !== '' && destino.resto !== 'index') error(`import profundo, usá la API pública de ${destino.modulo}`);
+    if (!esIndex(destino.resto)) error(`import profundo, usá la API pública de ${destino.modulo}`);
     if (capaOrigen === 'model' && destino.modulo.startsWith('platform/'))
       error('model no importa platform, llega por data o por contrato');
     if (origen.modulo && !puede[capa(origen.modulo)](destino.modulo))

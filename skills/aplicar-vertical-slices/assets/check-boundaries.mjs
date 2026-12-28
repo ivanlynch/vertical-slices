@@ -48,12 +48,15 @@ const puede = {
 // import/export ... from, import '...', import('...') y require('...'). El primer grupo marca `import type`.
 // Cada comentario se lee de una sola forma; si no, una lista de `export` comentada cuelga el chequeo.
 const IMPORTS = /(?:\b(?:import|export)\s+(type\s)?(?:[\w\s{},*$]|\/\/.*[\r\n]|\/\*(?:(?!\*\/)[\s\S])*\*\/)*?from\s*|\bimport\s*\(?\s*|\brequire\s*\(\s*)['"]([^'"]+)['"]/g;
+// Las cadenas y los demás comentarios se consumen para que un '/**' dentro de ellos no abra un JSDoc.
+const CADENAS_Y_COMENTARIOS = /(["'])(?:\\[\s\S]|(?!\1)[^\\\r\n])*\1|`(?:\\[\s\S]|[^\\`])*`|\/\/.*|\/\*[\s\S]*?\*\//g;
 
 const errores = [];
 let hayFeatures = false;
 const sinMigrar = [];
 for (const archivo of archivos(src)) {
-  const imports = [...readFileSync(archivo, 'utf8').matchAll(IMPORTS)];
+  const codigo = readFileSync(archivo, 'utf8');
+  const imports = [...codigo.matchAll(IMPORTS)];
   // Con otra extensión (componentes de un framework) solo cuenta si importa algo: el resto son imágenes, datos y demás.
   if (!/\.[jt]sx?$/.test(archivo) && !imports.length) continue;
   const origen = ubicar(archivo);
@@ -65,7 +68,9 @@ for (const archivo of archivos(src)) {
       errores.push(`${relative(process.cwd(), archivo)}: en una feature solo van index.ts y las capas ui, model y data`);
   }
 
-  for (const [, soloTipo, especificador] of imports) {
+  const jsdoc = [...codigo.matchAll(CADENAS_Y_COMENTARIOS)].filter(([texto]) => texto.startsWith('/**'));
+  for (const { 1: tipo, 2: especificador, index } of imports) {
+    const soloTipo = tipo || jsdoc.some((c) => index > c.index && index < c.index + c[0].length);
     const donde = `${relative(process.cwd(), archivo)} → ${especificador}`;
     const error = (motivo) => errores.push(`${donde}: ${motivo}`);
 

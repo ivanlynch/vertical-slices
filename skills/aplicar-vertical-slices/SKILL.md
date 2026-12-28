@@ -29,7 +29,7 @@ La composición no va en `src/app/`: algunos frameworks toman cada archivo de ah
 
 1. Una feature no importa nada de otra feature, ni siquiera `import type`. Lo que necesita lo declara como contrato en `model/dependencias.ts` (un componente, en `ui/`) y la composición lo cumple.
 2. Desde afuera de un módulo solo se importa su `index.ts`. Dentro del módulo se usan rutas relativas y nunca el propio `index.ts`, porque eso cierra un ciclo.
-3. Dentro de una feature, `ui` usa `model`, `model` usa `data` y `data` solo importa tipos de `model`, con `import type`. `ui` nunca importa `data`. `model` y `data` no importan el framework de interfaz; el SDK del dispositivo se envuelve en `platform/`. `model` expone lecturas y observaciones; `ui/` las conecta a su framework.
+3. Dentro de una feature, `ui` usa `model`, `model` usa `data` y `data` solo importa tipos de `model`, con `import type` o, en JavaScript, en un comentario JSDoc. `ui` nunca importa `data`. `model` y `data` no importan el framework de interfaz; el SDK del dispositivo se envuelve en `platform/`. `model` expone lecturas y observaciones; `ui/` las conecta a su framework.
 4. Ninguna feature importa el paquete que navega: pide `abrirX(id)` por contrato y la composición decide la ruta.
 5. `platform/` y `shared/` no conocen ninguna feature. Si el nombre de algo tiene una palabra del negocio, no va en `shared/`.
 6. No existen `utils/`, `helpers/`, `common/` ni `lib/` sueltos. Duplicar un poco es preferible a una abstracción prematura.

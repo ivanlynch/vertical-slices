@@ -41,7 +41,7 @@
 | `ui/` de una feature | `model/` | `data/` |
 | `model/` | `data/`, `shared/*`, sus contratos | `ui/`, `platform/*`, `shared/ui`, el framework de interfaz |
 | `model/reglas.ts` | Archivos de su propio `model/` | Todo lo demás, incluidos los paquetes |
-| `data/` | `platform/*`; de `model/`, solo tipos con `import type` | `ui/`, `shared/ui`, el framework de interfaz |
+| `data/` | `platform/*`; de `model/`, solo tipos | `ui/`, `shared/ui`, el framework de interfaz |
 
 El paquete que navega va en `platform/`; las features navegan por contrato. `composicion/` tampoco importa `app/`, porque las rutas la importan a ella.
 

@@ -207,7 +207,7 @@ export function ListaPedidos(raiz: HTMLElement, deps: Deps): () => void {
 }
 ```
 
-Con un framework cambia solo cómo se dibuja. Lo demás es igual: recibe por `deps` la parte del contrato que usa; al mostrarse observa la ruta y la carga; al cerrarse deja de observar; y si algo falla, muestra el mensaje del error. No tiene reglas, no importa `data/`, no escribe el store y no conoce rutas. Un aviso del store no reactiva una acción en curso ni borra su error.
+Con un framework cambia solo cómo se dibuja. Lo demás es igual: recibe por `deps` la parte del contrato que usa; al mostrarse observa la ruta y la carga; al cerrarse deja de observar y, si una acción todavía esperaba, la acción termina igual, pero la pantalla ya no navega; y si algo falla, muestra el mensaje del error. No tiene reglas, no importa `data/`, no escribe el store y no conoce rutas. Un aviso del store no reactiva una acción en curso ni borra su error.
 
 ## API pública
 

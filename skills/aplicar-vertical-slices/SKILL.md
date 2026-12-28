@@ -27,7 +27,7 @@ La composición no va en `src/app/`: algunos frameworks toman cada archivo de ah
 
 ## Reglas que no se negocian
 
-1. Una feature no importa nada de otra feature, ni siquiera `import type`. Lo que necesita lo declara como contrato en `model/dependencias.ts` (un componente, en `ui/`) y la composición lo cumple.
+1. Una feature no importa nada de otra feature, ni siquiera `import type`, ni usa algo suyo sin importarlo, por ejemplo un componente registrado con un nombre global. Lo que necesita lo declara como contrato en `model/dependencias.ts` (un componente, en `ui/`) y la composición lo cumple.
 2. Desde afuera de un módulo solo se importa su `index.ts`. Dentro del módulo se usan rutas relativas y nunca el propio `index.ts`, porque eso cierra un ciclo.
 3. Dentro de una feature, `ui` usa `model`, `model` usa `data` y `data` solo importa tipos de `model`, con `import type` o, en JavaScript, en un comentario JSDoc. `ui` nunca importa `data`. `model` y `data` no importan el framework de interfaz; el SDK del dispositivo se envuelve en `platform/`. `model` expone lecturas y observaciones; `ui/` las conecta a su framework.
 4. Ninguna feature importa el paquete que navega: pide `abrirX(id)` por contrato y la composición decide la ruta.
@@ -58,7 +58,7 @@ Si la adopta en un proyecto con otra estructura, no la reescribas entera: el có
 
 ### 3. Instalar el chequeo de fronteras
 
-Si el proyecto no lo tiene, copiá `assets/check-boundaries.mjs` a `scripts/` del proyecto y agregá en `package.json` el script `"check:boundaries": "node scripts/check-boundaries.mjs"`. Sin dependencias, comprueba todas las reglas de la tabla "Dependencias permitidas" de `references/reglas.md`. Si el proyecto ya tiene una copia, comparala con la del skill y actualizala si quedó vieja, conservando sus paquetes permitidos.
+Si el proyecto no lo tiene, copiá `assets/check-boundaries.mjs` a `scripts/` del proyecto y agregá en `package.json` el script `"check:boundaries": "node scripts/check-boundaries.mjs"`. Sin dependencias, comprueba en los imports todas las reglas de la tabla "Dependencias permitidas" de `references/reglas.md`. Solo ve imports: los usos sin import que prohíbe la regla 1 se revisan a mano. Si el proyecto ya tiene una copia, comparala con la del skill y actualizala si quedó vieja, conservando sus paquetes permitidos.
 
 Completá en el script `FRAMEWORK_UI` (framework de interfaz, solo para `ui/` y `shared/ui`) y `PERMITIDOS` (demás paquetes para `features/` y `shared/`). Antes, leé el comentario que está arriba de las listas. Sirve para JavaScript y TypeScript, y revisa también componentes con otra extensión que tengan imports.
 

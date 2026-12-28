@@ -1,5 +1,5 @@
 ---
-fuente: dd41c685c654fe7266c7982f519b2f1412acfeeb
+fuente: 2439bdecade687df529ebce1b98bb1698a525c79
 ---
 
 # Rules of the vertical slices architecture
@@ -90,3 +90,5 @@ In a project that isn't in JavaScript or TypeScript, the same rules apply. Each 
 How boundaries are enforced depends on the language. If it lets you use code from another folder without importing it, `composicion/` and each feature, `platform/<x>`, and `shared/<x>` are their own compilation modules, and each declares only the dependencies allowed by the "Allowed dependencies" table. If it imports by file, boundaries are enforced by a custom check with that same table. The compiler doesn't separate `ui/`, `model/`, and `data/` within a feature: they're reviewed by hand or with a custom check.
 
 `check-boundaries.mjs` is not installed. To confirm that the enforcement works, add a forbidden use, verify that it fails, and remove it. Where the steps say `package.json` and `npm run`, the project's dependency file and its build and test commands apply. The `shared/estado` store, if needed, is written in the project's language.
+
+If the language uses more than one thread, use cases and everything that reads or writes a store run on the UI thread. Only the blocking wait (network, disk) goes on another thread, in `data/` or `platform/`, and its result returns to the UI thread. Otherwise, two simultaneous writes can lose a change, and the store, which notifies on the thread that writes, causes the screen to be drawn off its own thread.

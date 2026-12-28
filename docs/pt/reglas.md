@@ -1,5 +1,5 @@
 ---
-fuente: dd41c685c654fe7266c7982f519b2f1412acfeeb
+fuente: 2439bdecade687df529ebce1b98bb1698a525c79
 ---
 # Regras da arquitetura vertical slices
 
@@ -89,3 +89,5 @@ Em um projeto que não está em JavaScript nem TypeScript, valem as mesmas regra
 Como as fronteiras são controladas depende da linguagem. Se ela permite usar código de outra pasta sem importá-lo, `composicion/` e cada feature, `platform/<x>` e `shared/<x>` são módulos de compilação próprios, e cada um declara apenas as dependências que a tabela de "Dependências permitidas" permite. Se importa por arquivo, as fronteiras são controladas por uma verificação de fronteiras própria com essa mesma tabela. O compilador não separa `ui/`, `model/` e `data/` dentro de uma feature: eles são revisados à mão ou com uma verificação de fronteiras própria.
 
 `check-boundaries.mjs` não é instalado. Para confirmar que o controle funciona, adicione um uso proibido, verifique que ele falha e remova-o. Onde os passos dizem `package.json` e `npm run`, valem o arquivo de dependências e os comandos de compilar e testar do projeto. O store de `shared/estado`, se for necessário, é escrito na linguagem do projeto.
+
+Se a linguagem usa mais de uma thread, os casos de uso e tudo o que lê ou escreve um store rodam na thread da interface. Em outra thread vai apenas a espera que bloqueia (rede, disco), em `data/` ou `platform/`, e o resultado dela volta para a thread da interface. Caso contrário, duas escritas ao mesmo tempo podem perder uma mudança, e o store, que notifica na thread que escreve, faz com que a tela seja desenhada fora da thread dela.

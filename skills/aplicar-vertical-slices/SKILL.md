@@ -1,6 +1,6 @@
 ---
 name: aplicar-vertical-slices
-description: "Implementa y mantiene una arquitectura modular por features (vertical slices) en aplicaciones con interfaz, web, móviles o de escritorio, con cualquier framework: features con index.ts como única API pública, capas ui/model/data, composición en un solo lugar, platform/ para capacidades del dispositivo, shared/ sin negocio y un chequeo automático de fronteras de imports. Usar cuando el usuario pida estructurar o escalar una aplicación con interfaz, crear una feature nueva, conectar dos features sin acoplarlas, agregar una capacidad del dispositivo, decidir dónde va un archivo o revisar imports que violan límites entre módulos."
+description: "Implementa y mantiene una arquitectura modular por features (vertical slices) en aplicaciones con interfaz, web, móviles o de escritorio, con cualquier framework: features con una única API pública, capas ui/model/data, composición en un solo lugar, platform/ para capacidades del dispositivo, shared/ sin negocio y un chequeo automático de fronteras de imports. Usar cuando el usuario pida estructurar o escalar una aplicación con interfaz, crear una feature nueva, conectar dos features sin acoplarlas, agregar una capacidad del dispositivo, decidir dónde va un archivo o revisar imports que violan límites entre módulos."
 ---
 
 # Aplicar vertical slices
@@ -36,6 +36,8 @@ La composición no va en `src/app/`: algunos frameworks toman cada archivo de ah
 7. Entre features viajan identificadores primitivos (`pedidoId: string`), no entidades.
 
 ## Flujo
+
+Si el proyecto no está en JavaScript ni TypeScript, leé antes la sección "Otros lenguajes" de `references/reglas.md`.
 
 ### 1. Entender el proyecto
 

@@ -70,3 +70,11 @@ Siempre son privados los stores, los repositorios, los DTOs, los mappers, los co
 ## Cuándo dividir una feature
 
 Una feature se divide cuando su `model/` tiene subdominios que cambian por separado y con dueños distintos. La señal es que dos personas o equipos tocan el mismo módulo por motivos que nunca coinciden. Antes de eso, partí `model/` por subdominio (`model/pedidos/`, `model/entrega/`) en lugar de por capa.
+
+## Otros lenguajes
+
+En un proyecto que no está en JavaScript ni TypeScript valen las mismas reglas. La API pública de cada módulo es lo que declara público con el mecanismo del lenguaje, en vez de un `index.ts`.
+
+Cómo se controlan las fronteras depende del lenguaje. Si deja usar código de otra carpeta sin importarlo, `composicion/` y cada feature, `platform/<x>` y `shared/<x>` son módulos de compilación propios, y cada uno declara solo las dependencias que permite la tabla de "Dependencias permitidas". Si importa por archivo, las fronteras las controla un chequeo propio con esa misma tabla. El compilador no separa `ui/`, `model/` y `data/` dentro de una feature: se revisan a mano o con un chequeo propio.
+
+`check-boundaries.mjs` no se instala. Para confirmar que el control funciona, agregá un uso prohibido, comprobá que falla y sacalo. Donde los pasos dicen `package.json` y `npm run`, valen el archivo de dependencias y los comandos de compilar y testear del proyecto. El store de `shared/estado`, si hace falta, se escribe en el lenguaje del proyecto.

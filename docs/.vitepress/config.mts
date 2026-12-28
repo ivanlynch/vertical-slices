@@ -4,9 +4,8 @@ export default defineConfig({
   lang: 'es',
   title: 'Vertical slices',
   description: 'Una arquitectura para aplicaciones con interfaz, organizada por lo que el usuario hace. No depende de ningún framework.',
-  base: '/vertical-slices/',
   cleanUrls: true,
-  head: [['link', { rel: 'icon', type: 'image/svg+xml', href: '/vertical-slices/logo.svg' }]],
+  head: [['link', { rel: 'icon', type: 'image/svg+xml', href: '/logo.svg' }]],
   themeConfig: {
     logo: '/logo.svg',
     nav: [

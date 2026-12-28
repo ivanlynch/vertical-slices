@@ -6,7 +6,7 @@ Este repositorio tiene tres cosas:
 
 - **La skill** [`aplicar-vertical-slices`](skills/aplicar-vertical-slices/SKILL.md), para que un asistente de programación aplique la arquitectura en tu proyecto.
 - **El chequeo de fronteras** [`check-boundaries.mjs`](skills/aplicar-vertical-slices/assets/check-boundaries.mjs), un script sin dependencias que falla cuando un import rompe una regla. Sirve para JavaScript y TypeScript.
-- **La documentación**, en [`docs/`](docs/).
+- **La documentación**, en [vertical-slices.ilynch.dev](https://vertical-slices.ilynch.dev). Sale de [`docs/`](docs/) y se publica sola con cada cambio en `main`.
 
 ## Instalar la skill
 

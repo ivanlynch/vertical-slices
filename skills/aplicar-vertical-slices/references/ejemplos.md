@@ -4,6 +4,8 @@ Ejemplos tomados de una app de reparto con tres features (`reparto`, `seguimient
 
 ## Regla pura y su test
 
+El test de este ejemplo y la configuración que le sigue son para el proyecto sin corredor de tests.
+
 ```ts
 // features/reparto/model/reglas.ts — sin framework, sin red, sin plataforma
 export interface Ruta { id: string; activa: boolean; pedidoEnCursoId: string | null }

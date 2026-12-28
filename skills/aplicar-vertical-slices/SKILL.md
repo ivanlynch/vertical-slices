@@ -70,7 +70,7 @@ Si una feature necesita compartir estado entre pantallas, copiá `assets/estado.
 
 ### 4. Verificar
 
-Antes de dar la tarea por terminada, corré `npm run check:boundaries`, el typecheck si el proyecto usa TypeScript (`npx tsc --noEmit`) y los tests de reglas puras. Las reglas en `model/reglas.ts` no importan paquetes ni plataforma, así que se testean con `node --test` sin dependencias. Si el chequeo de fronteras muestra violaciones nuevas, las que no estaban en la corrida del paso 3, corregí el diseño (contrato, flujo o feature mal cortada), no el script. Las que ya existían no impiden terminar la tarea.
+Antes de dar la tarea por terminada, corré `npm run check:boundaries`, los tests de reglas puras y, si el proyecto usa TypeScript, un typecheck que revise `src/`. El typecheck es el que el proyecto define en `package.json`; si no define uno, `npx tsc --noEmit -p` con el tsconfig que incluye `src/`. Con un `tsconfig.json` que tiene `"files": []` y `references`, `tsc --noEmit` no revisa ningún archivo, tampoco dentro del script del proyecto. Las reglas en `model/reglas.ts` no importan paquetes ni plataforma, así que se testean con `node --test` sin dependencias. Si el chequeo de fronteras muestra violaciones nuevas, las que no estaban en la corrida del paso 3, corregí el diseño (contrato, flujo o feature mal cortada), no el script. Las que ya existían no impiden terminar la tarea.
 
 ## Casos borde
 

@@ -49,7 +49,7 @@ const puede = {
 
 // import/export ... from, import '...', import('...') y require('...'). El primer grupo marca `import type`.
 // Cada comentario se lee de una sola forma; si no, una lista de `export` comentada cuelga el chequeo.
-const IMPORTS = /(?:\b(?:import|export)\s+(type\s)?(?:[\w\s{},*$]|\/\/.*[\r\n]|\/\*(?:(?!\*\/)[\s\S])*\*\/)*?from\s*|\bimport\s*\(?\s*|\brequire\s*\(\s*)['"]([^'"]+)['"]/g;
+const IMPORTS = /(?:\b(?:import|export)\s+(type\s)?(?:[\w\s{},*$]|\/\/.*[\r\n]|\/\*(?:(?!\*\/)[\s\S])*\*\/)*?from\s*|\bimport\s*(?:\((?:\s|\/\*(?:(?!\*\/)[\s\S])*\*\/)*)?|\brequire\s*\(\s*)['"]([^'"]+)['"]/g;
 // Las cadenas y los demás comentarios se consumen para que un '/**' dentro de ellos no abra un JSDoc.
 const CADENAS_Y_COMENTARIOS = /(["'])(?:\\[\s\S]|(?!\1)[^\\\r\n])*\1|`(?:\\[\s\S]|[^\\`])*`|\/\/.*|\/\*[\s\S]*?\*\//g;
 

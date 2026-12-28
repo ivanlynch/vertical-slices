@@ -81,6 +81,8 @@ const prohibidos = [
   ['features/a/data/x.js', "const glob = `\nsrc/**\n`;\nimport { regla } from '../model/reglas.js';", /solo tipos/],
   ['features/a/data/x.js', "// ver src/**\nimport { regla } from '../model/reglas.js';", /solo tipos/],
   ['features/a/model/x.js', "/** @typedef {import('@/features/b').B} B */", /features no puede depender/],
+  ['app/rutas.ts', "import(/* nombre b */ '@/features/b/ui/B')", /import profundo, usá la API pública de features\/b/],
+  ['features/a/ui/X.ts', "import(/* nombre b */ '@/features/b')", /features no puede depender de features\/b/],
 ];
 for (const [archivo, codigo, motivo] of prohibidos)
   test(`prohíbe en ${archivo}: ${codigo}`, () => {

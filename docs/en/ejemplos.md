@@ -1,10 +1,10 @@
 ---
-fuente: f9bda894097015bb021665d807f0ddc4975cd7b8
+fuente: 57949c434ad771c8c75e537c13d89c9d82e20bd5
 ---
 
 # Templates
 
-Examples taken from a delivery app with three features (`reparto`, `seguimiento`, `chat-consumidor`). Replace the names with those from your project's domain. They're in the order in which it's best to write a feature: rules, contract, data, use case, screen, public API, and composition. The names are in Spanish because they're the ones the check uses, and they can be translated if you also change them in the script.
+Examples taken from a delivery app. The courier sees the day's orders and taps “Start route”, which only works with location turned on. From that moment on, the app records where they are and lets them write to the recipient of the order in progress. There are three features: `reparto`, `seguimiento`, and `chat-consumidor`. Replace the names with those from your project's domain. They're in the order in which it's best to write a feature: rules, contract, data, use case, screen, public API, and composition. The names are in Spanish because they're the ones the check uses, and they can be translated if you also change them in the script.
 
 ## Pure rule and its test
 
@@ -12,12 +12,16 @@ The test in this example and the configuration that follows it are for a project
 
 ```ts
 // features/reparto/model/reglas.ts — no framework, no network, no platform
-export interface Ruta { id: string; activa: boolean; pedidoEnCursoId: string | null }
+export interface Pedido { id: string; direccion: string }
+export interface Ruta { id: string; activa: boolean; pedidos: Pedido[]; pedidoEnCursoId: string | null }
 
-export function iniciarRuta(ruta: Ruta, ubicacionActiva: boolean): Ruta {
+/** Returns what changes in the route when it starts, or throws the reason why it can't. */
+export function iniciarRuta(ruta: Ruta, ubicacionActiva: boolean): Pick<Ruta, 'activa' | 'pedidoEnCursoId'> {
+  const [primero] = ruta.pedidos;
   if (ruta.activa) throw new Error('The route has already started');
+  if (!primero) throw new Error('The route has no orders');
   if (!ubicacionActiva) throw new Error('Turn on location to start the route');
-  return { ...ruta, activa: true };
+  return { activa: true, pedidoEnCursoId: primero.id };
 }
 ```
 
@@ -27,8 +31,14 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { iniciarRuta } from './reglas.ts';
 
+const ruta = { id: 'r1', activa: false, pedidos: [{ id: 'p1', direccion: 'Mitre 120' }], pedidoEnCursoId: null };
+
+test('on start, the first order becomes the one in progress', () => {
+  assert.deepEqual(iniciarRuta(ruta, true), { activa: true, pedidoEnCursoId: 'p1' });
+});
+
 test('does not start the route without location', () => {
-  assert.throws(() => iniciarRuta({ id: 'r1', activa: false, pedidoEnCursoId: null }, false), /location/);
+  assert.throws(() => iniciarRuta(ruta, false), /location/);
 });
 ```
 
@@ -50,19 +60,38 @@ export interface DependenciasReparto {
 
 ```ts
 // features/reparto/data/rutas.ts — imports only types from model
+import { ErrorDeRed, pedir } from '@/platform/red';
 import type { Ruta } from '../model/reglas';
 
-// shortcut: in-memory data because no backend is defined; replace with the real client and translate its DTO and errors here.
-const iniciadas = new Set<string>();
+// What the backend sends, with its names. It never leaves this file.
+interface RutaDTO {
+  route_id: string;
+  status: 'PENDING' | 'STARTED';
+  stops: { order_id: string; address: string }[];
+  current_order_id: string | null;
+}
 
 export async function obtenerRutaAsignada(): Promise<Ruta> {
-  return { id: 'r-1', activa: iniciadas.has('r-1'), pedidoEnCursoId: null };
+  const dto = await pedir<RutaDTO>('GET', '/routes/today').catch(() => {
+    throw new Error('Could not load the route. Check your connection.');
+  });
+  return {
+    id: dto.route_id,
+    activa: dto.status === 'STARTED',
+    pedidos: dto.stops.map((parada) => ({ id: parada.order_id, direccion: parada.address })),
+    pedidoEnCursoId: dto.current_order_id,
+  };
 }
 
 export async function guardarInicio(rutaId: string): Promise<void> {
-  iniciadas.add(rutaId);
+  await pedir('POST', `/routes/${rutaId}/start`).catch((e) => {
+    const repetida = e instanceof ErrorDeRed && e.estado === 409; // the backend rejects starting twice
+    throw new Error(repetida ? 'The route has already started' : 'Could not start the route. Try again.');
+  });
 }
 ```
+
+If there's no backend yet, these same functions return in-memory data, with a `shortcut:` comment saying what to replace. The rest of the feature doesn't change when the real one arrives.
 
 ## Use case with state
 
@@ -97,11 +126,11 @@ export async function iniciarRuta(deps: Pick<DependenciasReparto, 'ubicacionDisp
   const ubicacionActiva = await deps.ubicacionDisponible();
   const ruta = store.leer(); // read after the await: the route may have changed while permission was being requested
   if (!ruta) throw new Error('The route has not loaded yet');
-  reglas.iniciarRuta(ruta, ubicacionActiva); // validates before saving
+  const cambio = reglas.iniciarRuta(ruta, ubicacionActiva); // validates before saving
   const guardadaEn = sesion;
   await guardarInicio(ruta.id);
   const actual = store.leer();
-  if (guardadaEn === sesion && actual) store.escribir({ ...actual, activa: true });
+  if (guardadaEn === sesion && actual) store.escribir({ ...actual, ...cambio });
 }
 
 /** One-off query that the composition uses to fulfill another feature's contract. */
@@ -117,7 +146,53 @@ export function observarContextoRuta(alCambiar: (contexto: ContextoRuta) => void
 
 ## Screen
 
-`features/reparto/ui/ListaPedidos` receives through `deps` the part of the contract it uses (`ubicacionDisponible`). When shown, it calls `observarRuta`, wired up with its framework's mechanism, and `cargarRuta`; when closed, it stops observing. The button to start the route calls `iniciarRuta(deps)` and, if a load or a rule fails, shows the error message. No rules, no `data/`, no writing to the store, and no routes.
+```ts
+// features/reparto/ui/ListaPedidos.ts — draws with the browser's functions, no framework
+import type { DependenciasReparto } from '../model/dependencias';
+import { cargarRuta, iniciarRuta, observarRuta } from '../model/reparto';
+
+type Deps = Pick<DependenciasReparto, 'abrirPedido' | 'ubicacionDisponible'>;
+
+/** Draws the screen in `raiz` and returns the function that closes it. */
+export function ListaPedidos(raiz: HTMLElement, deps: Deps): () => void {
+  const lista = document.createElement('ul');
+  const iniciar = document.createElement('button');
+  const aviso = document.createElement('p');
+  aviso.setAttribute('role', 'status');
+  raiz.replaceChildren(lista, iniciar, aviso);
+  const mostrarError = (e: Error) => { aviso.textContent = e.message; };
+
+  const dejarDeObservar = observarRuta((ruta) => {
+    aviso.textContent = ruta ? '' : 'Loading the route…';
+    iniciar.textContent = ruta?.activa ? 'Route started' : 'Start route';
+    iniciar.disabled = !ruta || ruta.activa;
+    lista.replaceChildren(...(ruta?.pedidos ?? []).map((pedido) => {
+      const item = document.createElement('li');
+      const abrir = document.createElement('button');
+      abrir.textContent = pedido.direccion;
+      abrir.onclick = () => deps.abrirPedido(pedido.id); // doesn't know which route it leads to
+      item.append(abrir);
+      return item;
+    }));
+  });
+
+  iniciar.onclick = () => {
+    iniciar.disabled = true; // prevents a second tap from saving it twice
+    iniciarRuta(deps).catch((e) => {
+      mostrarError(e);
+      iniciar.disabled = false;
+    });
+  };
+  cargarRuta().catch(mostrarError);
+
+  return () => {
+    dejarDeObservar();
+    raiz.replaceChildren();
+  };
+}
+```
+
+With a framework, only the way it draws changes. Everything else is the same: it receives through `deps` the part of the contract it uses; when shown, it observes the route and loads it; when closed, it stops observing; and if something fails, it shows the error message. It has no rules, doesn't import `data/`, doesn't write to the store, and knows no routes.
 
 ## Public API
 
@@ -128,6 +203,36 @@ export { DetallePedido } from './ui/DetallePedido';
 export { cargarRuta, observarContextoRuta, pedidoAbierto, vaciarReparto } from './model/reparto';
 export type { ContextoRuta } from './model/reparto';
 export type { DependenciasReparto } from './model/dependencias';
+```
+
+## The feature that consumes a contract
+
+```ts
+// features/chat-consumidor/model/dependencias.ts — what the chat needs, said in its own words
+export interface DependenciasChat {
+  pedidoAbierto(pedidoId: string): Promise<boolean>;
+}
+```
+
+```ts
+// features/chat-consumidor/model/reglas.ts
+export function prepararMensaje(texto: string, pedidoAbierto: boolean): string {
+  if (!pedidoAbierto) throw new Error('The order is no longer in progress');
+  if (!texto.trim()) throw new Error('Write a message');
+  return texto.trim();
+}
+```
+
+```ts
+// features/chat-consumidor/model/mensajes.ts — doesn't know which feature answers for the order
+import { guardarMensaje } from '../data/mensajes';
+import type { DependenciasChat } from './dependencias';
+import { prepararMensaje } from './reglas';
+
+export async function enviarMensaje(deps: DependenciasChat, pedidoId: string, texto: string) {
+  const mensaje = prepararMensaje(texto, await deps.pedidoAbierto(pedidoId));
+  await guardarMensaje(pedidoId, mensaje);
+}
 ```
 
 ## Composition
@@ -157,14 +262,15 @@ export const dependenciasChat: DependenciasChat = {
 
 ```ts
 // composicion/sesion.ts — observarToken, from the sesion feature, reports the current token and every change, with null on sign-out
-import { vaciarReparto } from '@/features/reparto';
+import { cargarRuta, vaciarReparto } from '@/features/reparto';
 import { observarToken } from '@/features/sesion';
 import { usarToken } from '@/platform/red';
 
-export function conectarSesion(): () => void {
+export function conectarSesion(alFallar: (e: Error) => void): () => void {
   return observarToken((token) => {
     usarToken(token);
-    if (!token) vaciarReparto();
+    if (token) cargarRuta().catch(alFallar);
+    else vaciarReparto();
   });
 }
 ```
@@ -176,7 +282,7 @@ export { dependenciasChat, dependenciasReparto } from './dependencias';
 export { conectarSesion } from './sesion';
 ```
 
-`app/` calls `conectarSesion()` only once at startup and waits for the read of the saved session to finish before showing a screen that loads user data; meanwhile it shows the loading state.
+`app/` calls `conectarSesion(mostrarError)` only once at startup, where `mostrarError` is the function that shows the error to the user, and waits for the read of the saved session to finish before showing a screen that loads user data; meanwhile it shows the loading state.
 
 ## Flow between features
 
@@ -201,13 +307,22 @@ export function iniciarFlujoOperarRuta(alFallar: (e: Error) => void): () => void
 }
 ```
 
-`app/` calls `iniciarFlujoOperarRuta(mostrarError)` only once at startup. Since the flow has no screen, `mostrarError` is the function that shows the error to the user. The commands are queued because a stop can arrive while a start is still waiting. Also, the flow is notified of every store change, so the commands it calls must be repeatable without effect: `iniciarSeguimiento` with tracking already active only updates the context.
+`app/` calls `iniciarFlujoOperarRuta(mostrarError)` only once at startup. It receives the same function because the flow has no screen. The commands are queued because a stop can arrive while a start is still waiting. Also, the flow is notified of every store change, so the commands it calls must be repeatable without effect: `iniciarSeguimiento` with tracking already active only updates the context.
 
 ## Route
 
-The route for an order, in `app/`, receives the order id from navigation and shows `DetallePedido`, imported from `@/features/reparto`, passing it `pedidoId` and `deps={dependenciasReparto}`, from `@/composicion`. It has no rules, state, or data access.
+```ts
+// app/pedido.ts — the route for an order: puts the screen together with what it needs
+import { dependenciasReparto } from '@/composicion';
+import { DetallePedido } from '@/features/reparto';
 
-## Platform capability
+export const abrirRutaPedido = (raiz: HTMLElement, datos: { id: string }) =>
+  DetallePedido(raiz, { pedidoId: datos.id, deps: dependenciasReparto });
+```
+
+Navigation gives it the order id. It has no rules, state, or data access.
+
+## Platform capabilities
 
 ```ts
 // platform/ubicacion/index.ts — returns positions, doesn't know what an order is
@@ -217,4 +332,35 @@ export async function ubicacionDisponible(): Promise<boolean> {
   if (!(await gps.servicioActivo())) return false;
   return (await gps.pedirPermiso()).concedido;
 }
+```
+
+```ts
+// platform/red/index.ts — makes requests, doesn't know what's being requested or what to tell the user if it fails
+const SERVIDOR = 'https://api.ejemplo.com';
+let token: string | null = null;
+
+export const usarToken = (nuevo: string | null) => { token = nuevo; };
+
+export class ErrorDeRed extends Error {
+  estado: number;
+  constructor(estado: number) {
+    super(`The server responded ${estado}`);
+    this.estado = estado;
+  }
+}
+
+export async function pedir<T>(metodo: 'GET' | 'POST', ruta: string, cuerpo?: unknown): Promise<T> {
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (token) headers.Authorization = `Bearer ${token}`;
+  const respuesta = await fetch(SERVIDOR + ruta, { method: metodo, headers, body: JSON.stringify(cuerpo) });
+  if (!respuesta.ok) throw new ErrorDeRed(respuesta.status);
+  return respuesta.status === 204 ? (undefined as T) : respuesta.json();
+}
+```
+
+```ts
+// platform/navegacion/index.ts — the only file that imports the navigation package
+import { navegador } from 'marco-navegacion'; // whichever package the project uses
+
+export const navegar = (destino: string, datos: Record<string, string>) => navegador.ir(destino, datos);
 ```

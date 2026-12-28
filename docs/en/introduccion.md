@@ -1,5 +1,5 @@
 ---
-fuente: ad557d8a990c165893418d249c23bb5fb1615e0c
+fuente: 3cafc7466af6c531572a9ec5eafa3c550678c5d7
 ---
 
 # Introduction
@@ -39,7 +39,7 @@ features/reparto/
   data/         # backend and platform
 ```
 
-`ui` uses `model` and `model` uses `data`. The UI framework appears only in `ui/`: the rules and use cases don't know what draws the screen, and that's why they can be tested without it.
+`ui` uses `model` and `model` uses `data`. The UI framework appears only in `ui/`: the rules and use cases don't know what draws the screen, and that's why they can be tested without it. The [layers](./capas) page explains what each one does, with an end-to-end case.
 
 ## How two features collaborate
 
@@ -75,4 +75,4 @@ It's worth it when the application has several topics that change for different 
 
 It has a cost: each collaboration between features adds a contract and a line in the composition. In an application with one or two screens that isn't going to grow, that work doesn't pay off.
 
-The [rules](./reglas) explain each decision and the [examples](./ejemplos) show the complete code for these pieces.
+The [layers](./capas) are explained one by one on their page, the [rules](./reglas) give the reason for each decision, and the [examples](./ejemplos) show the complete code for these pieces.

@@ -1,13 +1,15 @@
 import { defineConfig, type DefaultTheme } from 'vitepress';
 
-const menu = (base: string, [introduccion, empezar, reglas, ejemplos]: string[]): DefaultTheme.Config => ({
+const menu = (base: string, [introduccion, capas, empezar, reglas, ejemplos]: string[]): DefaultTheme.Config => ({
   nav: [
     { text: introduccion, link: `${base}/introduccion` },
+    { text: capas, link: `${base}/capas` },
     { text: reglas, link: `${base}/reglas` },
     { text: ejemplos, link: `${base}/ejemplos` },
   ],
   sidebar: [
     { text: introduccion, link: `${base}/introduccion` },
+    { text: capas, link: `${base}/capas` },
     { text: empezar, link: `${base}/empezar` },
     { text: reglas, link: `${base}/reglas` },
     { text: ejemplos, link: `${base}/ejemplos` },
@@ -24,7 +26,7 @@ export default defineConfig({
       lang: 'es',
       description: 'Una arquitectura para aplicaciones con interfaz, organizada por lo que el usuario hace. No depende de ningún framework.',
       themeConfig: {
-        ...menu('', ['Introducción', 'Empezar', 'Reglas', 'Ejemplos']),
+        ...menu('', ['Introducción', 'Capas', 'Empezar', 'Reglas', 'Ejemplos']),
         outline: { level: [2, 3], label: 'En esta página' },
         docFooter: { prev: 'Anterior', next: 'Siguiente' },
         langMenuLabel: 'Cambiar idioma',
@@ -47,7 +49,7 @@ export default defineConfig({
       lang: 'en',
       description: 'An architecture for applications with a user interface, organized around what the user does. It does not depend on any framework.',
       themeConfig: {
-        ...menu('/en', ['Introduction', 'Get started', 'Rules', 'Examples']),
+        ...menu('/en', ['Introduction', 'Layers', 'Get started', 'Rules', 'Examples']),
         outline: { level: [2, 3], label: 'On this page' },
       },
     },
@@ -56,7 +58,7 @@ export default defineConfig({
       lang: 'pt-BR',
       description: 'Uma arquitetura para aplicações com interface, organizada pelo que o usuário faz. Não depende de nenhum framework.',
       themeConfig: {
-        ...menu('/pt', ['Introdução', 'Começar', 'Regras', 'Exemplos']),
+        ...menu('/pt', ['Introdução', 'Camadas', 'Começar', 'Regras', 'Exemplos']),
         outline: { level: [2, 3], label: 'Nesta página' },
         docFooter: { prev: 'Anterior', next: 'Próxima' },
         langMenuLabel: 'Mudar idioma',

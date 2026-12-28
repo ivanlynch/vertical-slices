@@ -63,9 +63,7 @@ Siempre son privados los stores, los repositorios, los DTOs, los mappers, los co
 
 **Sesión.** La composición le pasa el token a `platform/red`. Ninguna otra feature importa la de sesión para poder pedir datos. Cada feature con datos del usuario exporta un comando que vacía su store y la composición llama a todos esos comandos cuando la sesión termina. Una carga pedida en una sesión anterior se descarta: su respuesta no se guarda.
 
-## Ciclos y `shared` sin dueño
-
-Los ciclos se evitan con tres mecanismos, en este orden de preferencia: un callback inyectado por la composición; la observación de estado de solo lectura conectada por un flujo; y, si dos features necesitan los tipos de la otra, unirlas o mover el concepto a una sola.
+## `shared/` sin dueño
 
 `shared/` no acumula código sin dueño si se cumplen estas condiciones: no hay carpetas genéricas; algo sube solo cuando lo usan dos features con el mismo significado y se describe sin palabras del negocio; y vuelve a su feature cuando empieza a tener ramas por tipo de pantalla o de entidad.
 

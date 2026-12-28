@@ -180,3 +180,24 @@ test('falla con un mensaje claro si la carpeta no existe', () => {
   assert.match(stderr, /fronteras-no-existe\/src: la carpeta a verificar no existe/);
   assert.doesNotMatch(stderr, /ENOENT/);
 });
+
+// Copia en la que relative() devuelve barras invertidas, como en Windows: es la única que arma la ruta que se separa.
+const EN_WINDOWS = join(dirCopia, 'check-boundaries-windows.mjs');
+const windows = readFileSync(SCRIPT, 'utf8').replace(
+  "relative, resolve } from 'node:path';",
+  "resolve, win32 } from 'node:path';\nconst { relative } = win32;",
+);
+assert.match(windows, /const \{ relative \} = win32;/);
+writeFileSync(EN_WINDOWS, windows);
+
+test('en Windows acepta el código correcto', () => {
+  const { status, stdout } = verificar('features/a/ui/x.tsx', "import { caso } from '../model/caso';", { script: EN_WINDOWS });
+  assert.equal(status, 0);
+  assert.equal(stdout, 'Fronteras OK\n');
+});
+
+test('en Windows prohíbe importar otra feature', () => {
+  const { status, stderr } = verificar('features/a/ui/x.tsx', "import { B } from '@/features/b';", { script: EN_WINDOWS });
+  assert.equal(status, 1);
+  assert.match(stderr, /features no puede depender de features\/b/);
+});

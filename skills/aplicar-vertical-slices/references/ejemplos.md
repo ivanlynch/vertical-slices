@@ -26,7 +26,7 @@ test('no inicia la ruta sin ubicación', () => {
 });
 ```
 
-Para importar con extensión `.ts` en el test, el `tsconfig.json` necesita `"allowImportingTsExtensions": true` y `"types": ["node"]` con `@types/node` instalado como devDependency. Los imports de valores entre los archivos de `model/` que carga el test también llevan la extensión, como `import { enHorario } from './horario.ts'`, porque Node no la completa; un `import type` no la necesita.
+Para importar con extensión `.ts` en el test, el `tsconfig.json` necesita una opción que depende de si `tsc` genera archivos: si no los genera (`noEmit`), `"allowImportingTsExtensions": true`; si los genera, `"rewriteRelativeImportExtensions": true`, que pide TypeScript 5.7 o posterior y escribe la extensión como `.js` en la salida. También necesita `"types": ["node"]`, con `@types/node` instalado como devDependency. Los imports de valores entre los archivos de `model/` que carga el test también llevan la extensión, como `import { enHorario } from './horario.ts'`, porque Node no la completa; un `import type` no la necesita.
 
 ## Contrato definido por la feature
 

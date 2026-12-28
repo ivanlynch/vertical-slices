@@ -1,5 +1,5 @@
 ---
-fuente: 077599af496e7f8903c54726ab867d9e96a3fc53
+fuente: f9bda894097015bb021665d807f0ddc4975cd7b8
 ---
 # Modelos
 
@@ -175,7 +175,7 @@ export { dependenciasChat, dependenciasReparto } from './dependencias';
 export { conectarSesion } from './sesion';
 ```
 
-`app/` chama `conectarSesion()` uma única vez na inicialização.
+`app/` chama `conectarSesion()` uma única vez na inicialização e espera terminar a leitura da sessão salva antes de mostrar uma tela que carrega dados do usuário; enquanto isso, mostra o estado de carregamento.
 
 ## Fluxo entre features
 

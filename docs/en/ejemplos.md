@@ -1,5 +1,5 @@
 ---
-fuente: 077599af496e7f8903c54726ab867d9e96a3fc53
+fuente: f9bda894097015bb021665d807f0ddc4975cd7b8
 ---
 
 # Templates
@@ -176,7 +176,7 @@ export { dependenciasChat, dependenciasReparto } from './dependencias';
 export { conectarSesion } from './sesion';
 ```
 
-`app/` calls `conectarSesion()` only once at startup.
+`app/` calls `conectarSesion()` only once at startup and waits for the read of the saved session to finish before showing a screen that loads user data; meanwhile it shows the loading state.
 
 ## Flow between features
 

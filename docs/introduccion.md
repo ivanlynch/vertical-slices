@@ -2,7 +2,7 @@
 
 En un proyecto organizado por tipo de archivo, con todas las pantallas en una carpeta, todos los servicios en otra y todo el estado en otra, un cambio chico toca varias carpetas y no se sabe de antemano qué más se puede romper.
 
-Esta arquitectura corta al revés: cada **feature** es dueña de algo que el usuario hace y tiene adentro todo lo que hace falta para eso. Expone un solo archivo, su `index.ts`, y nunca importa otra feature.
+Esta arquitectura corta al revés: cada **feature** es dueña de algo que el usuario hace y tiene adentro todo lo que hace falta para eso. Expone una única API pública, que en JavaScript y TypeScript es su `index.ts`, y nunca importa otra feature.
 
 ## Las piezas
 

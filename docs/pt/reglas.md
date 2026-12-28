@@ -1,5 +1,5 @@
 ---
-fuente: 4cee24ad87d84dfd73797a2947d05816f6843e31
+fuente: d310f1e3aa131254cc32b48a1573d81333d6ce8c
 ---
 # Regras da arquitetura vertical slices
 
@@ -90,6 +90,6 @@ Como as fronteiras são controladas depende da linguagem. Se ela permite usar c�
 
 Se criar um valor exige o construtor do seu tipo, `data/` pode importar os tipos de dados de `model/` e construí-los, mas não pode usar as suas regras nem os seus casos de uso. De `model/`, a verificação de fronteiras própria aceita em `data/` apenas o import desses tipos.
 
-`check-boundaries.mjs` não é instalado. Para confirmar que o controle funciona, adicione um uso proibido, verifique que ele falha e remova-o. Onde os passos dizem `package.json` e `npm run`, valem o arquivo de dependências e os comandos de compilar e testar do projeto. O store de `shared/estado`, se for necessário, é escrito na linguagem do projeto.
+`check-boundaries.mjs` não é instalado. Para confirmar que o controle funciona, adicione um uso proibido, verifique que ele falha e remova-o. Onde os passos dizem `package.json` e `npm run`, valem o arquivo de dependências e os comandos de compilar e testar do projeto. O store de `shared/estado`, se for necessário, é escrito na linguagem do projeto. Um ouvinte precisa poder deixar de observar durante uma notificação: os demais recebem essa notificação do mesmo jeito e quem saiu não recebe mais nenhuma.
 
 Se a linguagem usa mais de uma thread, os casos de uso e tudo o que lê ou escreve um store rodam na thread da interface. Em outra thread vai apenas a espera que bloqueia (rede, disco), em `data/` ou `platform/`, e o resultado dela volta para a thread da interface. Caso contrário, duas escritas ao mesmo tempo podem perder uma mudança, e o store, que notifica na thread que escreve, faz com que a tela seja desenhada fora da thread dela.

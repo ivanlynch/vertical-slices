@@ -1,5 +1,5 @@
 ---
-fuente: 4cee24ad87d84dfd73797a2947d05816f6843e31
+fuente: d310f1e3aa131254cc32b48a1573d81333d6ce8c
 ---
 
 # Rules of the vertical slices architecture
@@ -91,6 +91,6 @@ How boundaries are enforced depends on the language. If it lets you use code fro
 
 If creating a value requires its type's constructor, `data/` can import the data types from `model/` and construct them, but it can't use its rules or its use cases. From `model/`, the custom check accepts in `data/` only the import of those types.
 
-`check-boundaries.mjs` is not installed. To confirm that the enforcement works, add a forbidden use, verify that it fails, and remove it. Where the steps say `package.json` and `npm run`, the project's dependency file and its build and test commands apply. The `shared/estado` store, if needed, is written in the project's language.
+`check-boundaries.mjs` is not installed. To confirm that the enforcement works, add a forbidden use, verify that it fails, and remove it. Where the steps say `package.json` and `npm run`, the project's dependency file and its build and test commands apply. The `shared/estado` store, if needed, is written in the project's language. A listener must be able to stop observing during a notification: the others still receive that notification, and the one that left doesn't receive any more.
 
 If the language uses more than one thread, use cases and everything that reads or writes a store run on the UI thread. Only the blocking wait (network, disk) goes on another thread, in `data/` or `platform/`, and its result returns to the UI thread. Otherwise, two simultaneous writes can lose a change, and the store, which notifies on the thread that writes, causes the screen to be drawn off its own thread.

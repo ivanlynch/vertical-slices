@@ -1,50 +1,110 @@
-import { defineConfig } from 'vitepress';
+import { defineConfig, type DefaultTheme } from 'vitepress';
+
+const menu = (base: string, [introduccion, empezar, reglas, ejemplos]: string[]): DefaultTheme.Config => ({
+  nav: [
+    { text: introduccion, link: `${base}/introduccion` },
+    { text: reglas, link: `${base}/reglas` },
+    { text: ejemplos, link: `${base}/ejemplos` },
+  ],
+  sidebar: [
+    { text: introduccion, link: `${base}/introduccion` },
+    { text: empezar, link: `${base}/empezar` },
+    { text: reglas, link: `${base}/reglas` },
+    { text: ejemplos, link: `${base}/ejemplos` },
+  ],
+});
 
 export default defineConfig({
-  lang: 'es',
   title: 'Vertical slices',
-  description: 'Una arquitectura para aplicaciones con interfaz, organizada por lo que el usuario hace. No depende de ningún framework.',
   cleanUrls: true,
   head: [['link', { rel: 'icon', type: 'image/svg+xml', href: '/logo.svg' }]],
+  locales: {
+    root: {
+      label: 'Español',
+      lang: 'es',
+      description: 'Una arquitectura para aplicaciones con interfaz, organizada por lo que el usuario hace. No depende de ningún framework.',
+      themeConfig: {
+        ...menu('', ['Introducción', 'Empezar', 'Reglas', 'Ejemplos']),
+        outline: { level: [2, 3], label: 'En esta página' },
+        docFooter: { prev: 'Anterior', next: 'Siguiente' },
+        langMenuLabel: 'Cambiar idioma',
+        darkModeSwitchLabel: 'Tema',
+        lightModeSwitchTitle: 'Usar tema claro',
+        darkModeSwitchTitle: 'Usar tema oscuro',
+        sidebarMenuLabel: 'Menú',
+        returnToTopLabel: 'Volver arriba',
+        skipToContentLabel: 'Ir al contenido',
+        notFound: {
+          title: 'Página no encontrada',
+          quote: 'La dirección no existe o cambió de lugar.',
+          linkText: 'Ir al inicio',
+          linkLabel: 'Ir al inicio',
+        },
+      },
+    },
+    en: {
+      label: 'English',
+      lang: 'en',
+      description: 'An architecture for applications with a user interface, organized around what the user does. It does not depend on any framework.',
+      themeConfig: {
+        ...menu('/en', ['Introduction', 'Get started', 'Rules', 'Examples']),
+        outline: { level: [2, 3], label: 'On this page' },
+      },
+    },
+    pt: {
+      label: 'Português',
+      lang: 'pt-BR',
+      description: 'Uma arquitetura para aplicações com interface, organizada pelo que o usuário faz. Não depende de nenhum framework.',
+      themeConfig: {
+        ...menu('/pt', ['Introdução', 'Começar', 'Regras', 'Exemplos']),
+        outline: { level: [2, 3], label: 'Nesta página' },
+        docFooter: { prev: 'Anterior', next: 'Próxima' },
+        langMenuLabel: 'Mudar idioma',
+        darkModeSwitchLabel: 'Tema',
+        lightModeSwitchTitle: 'Usar tema claro',
+        darkModeSwitchTitle: 'Usar tema escuro',
+        sidebarMenuLabel: 'Menu',
+        returnToTopLabel: 'Voltar ao topo',
+        skipToContentLabel: 'Ir para o conteúdo',
+        notFound: {
+          title: 'Página não encontrada',
+          quote: 'O endereço não existe ou mudou de lugar.',
+          linkText: 'Ir para o início',
+          linkLabel: 'Ir para o início',
+        },
+      },
+    },
+  },
   themeConfig: {
     logo: '/logo.svg',
-    nav: [
-      { text: 'Introducción', link: '/introduccion' },
-      { text: 'Reglas', link: '/reglas' },
-      { text: 'Ejemplos', link: '/ejemplos' },
-    ],
-    sidebar: [
-      { text: 'Introducción', link: '/introduccion' },
-      { text: 'Empezar', link: '/empezar' },
-      { text: 'Reglas', link: '/reglas' },
-      { text: 'Ejemplos', link: '/ejemplos' },
-    ],
     socialLinks: [{ icon: 'github', link: 'https://github.com/ivanlynch/vertical-slices' }],
-    outline: { level: [2, 3], label: 'En esta página' },
-    docFooter: { prev: 'Anterior', next: 'Siguiente' },
-    darkModeSwitchLabel: 'Tema',
-    lightModeSwitchTitle: 'Usar tema claro',
-    darkModeSwitchTitle: 'Usar tema oscuro',
-    sidebarMenuLabel: 'Menú',
-    returnToTopLabel: 'Volver arriba',
-    skipToContentLabel: 'Ir al contenido',
-    notFound: {
-      title: 'Página no encontrada',
-      quote: 'La dirección no existe o cambió de lugar.',
-      linkText: 'Ir al inicio',
-      linkLabel: 'Ir al inicio',
-    },
     search: {
       provider: 'local',
       options: {
-        translations: {
-          button: { buttonText: 'Buscar', buttonAriaLabel: 'Buscar' },
-          modal: {
-            displayDetails: 'Mostrar detalles',
-            resetButtonTitle: 'Borrar búsqueda',
-            backButtonTitle: 'Cerrar',
-            noResultsText: 'Sin resultados para',
-            footer: { selectText: 'abrir', navigateText: 'moverse', closeText: 'cerrar' },
+        locales: {
+          root: {
+            translations: {
+              button: { buttonText: 'Buscar', buttonAriaLabel: 'Buscar' },
+              modal: {
+                displayDetails: 'Mostrar detalles',
+                resetButtonTitle: 'Borrar búsqueda',
+                backButtonTitle: 'Cerrar',
+                noResultsText: 'Sin resultados para',
+                footer: { selectText: 'abrir', navigateText: 'moverse', closeText: 'cerrar' },
+              },
+            },
+          },
+          pt: {
+            translations: {
+              button: { buttonText: 'Buscar', buttonAriaLabel: 'Buscar' },
+              modal: {
+                displayDetails: 'Mostrar detalhes',
+                resetButtonTitle: 'Limpar busca',
+                backButtonTitle: 'Fechar',
+                noResultsText: 'Nenhum resultado para',
+                footer: { selectText: 'abrir', navigateText: 'navegar', closeText: 'fechar' },
+              },
+            },
           },
         },
       },

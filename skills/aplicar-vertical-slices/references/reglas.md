@@ -83,6 +83,8 @@ Una feature se divide cuando su `model/` tiene subdominios que cambian por separ
 
 En un proyecto que no está en JavaScript ni TypeScript valen las mismas reglas. La API pública de cada módulo es lo que declara público con el mecanismo del lenguaje, en vez de un `index.ts`.
 
+Si el lenguaje publica carpetas enteras y la API no puede reexportar un tipo de otra carpeta, los contratos y los tipos de las firmas públicas van en `model/contrato/`, o en `ui/contrato/` si usan el framework de interfaz. El módulo publica solo esas carpetas y la de la API, para que los casos de uso y las reglas sigan siendo privados.
+
 Cómo se controlan las fronteras depende del lenguaje. Si deja usar código de otra carpeta sin importarlo, `composicion/` y cada feature, `platform/<x>` y `shared/<x>` son módulos de compilación propios, y cada uno declara solo las dependencias que permite la tabla de "Dependencias permitidas". Si importa por archivo o por carpeta, las fronteras las controla un chequeo propio con esa misma tabla. Los módulos de compilación controlan solo lo que se declara como dependencia. No separan `ui/`, `model/` y `data/` dentro de una feature ni, si el lenguaje deja importarlas sin declararlas, controlan las bibliotecas del sistema, como la de ubicación o la de interfaz: las dos cosas se revisan a mano o con un chequeo propio, con esa misma tabla.
 
 Si crear un valor exige el constructor de su tipo, `data/` puede importar los tipos de datos de `model/` y construirlos, pero no puede usar sus reglas ni sus casos de uso. De `model/`, el chequeo propio acepta en `data/` solo el import de esos tipos.

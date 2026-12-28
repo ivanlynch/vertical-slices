@@ -70,6 +70,12 @@ const prohibidos = [
   ['features/a/ui/x.tsx', "import {\n  B, // arranca el GPS\n} from '@/features/b';", /features no puede depender de features\/b/],
   ['features/a/ui/x.tsx', "export {\n  B, /* arranca el GPS */\n} from '@/features/b';", /features no puede depender de features\/b/],
   ['features/a/ui/x.tsx', "import {\n  B, // viene from 'marco'\n} from '@/features/b';", /features no puede depender de features\/b/],
+  ['features/a/ui/x.tsx', "import { Y } from '../index.js';", /por su index/],
+  ['features/a/ui/x.tsx', "import { Y } from '../index.ts';", /por su index/],
+  ['features/a/ui/x.tsx', "import { Y } from '../index.jsx';", /por su index/],
+  ['features/a/ui/x.tsx', "import { Y } from '../index.tsx';", /por su index/],
+  ['features/a/ui/x.tsx', "import { B } from '@/features/b/index.js';", /features no puede depender de features\/b/],
+  ['composicion/x.ts', "import { t } from '@/features/a/model/turnos.js';", /import profundo, usá la API pública de features\/a/],
 ];
 for (const [archivo, codigo, motivo] of prohibidos)
   test(`prohíbe en ${archivo}: ${codigo}`, () => {
@@ -104,6 +110,15 @@ const permitidos = [
   ['features/a/logo.svg', '<svg></svg>'],
   ['features/a/model/x.ts', listaComentada('// arranca el GPS')],
   ['features/a/model/x.ts', listaComentada('/* arranca el GPS */')],
+  [
+    'composicion/x.ts',
+    [
+      "import { a } from '@/features/a/index.js';",
+      "import { b } from '@/features/a/index.ts';",
+      "import { c } from '@/features/a/index.jsx';",
+      "import { d } from '@/features/a/index.tsx';",
+    ].join('\n'),
+  ],
 ];
 for (const [archivo, codigo, script] of permitidos)
   test(`permite los imports normales de ${archivo}`, () => {

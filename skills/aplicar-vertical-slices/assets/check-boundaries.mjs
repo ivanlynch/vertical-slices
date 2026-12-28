@@ -5,10 +5,13 @@ import { basename, dirname, join, relative, resolve } from 'node:path';
 
 const ALIAS = '@/'; // alias de tsconfig.json que apunta a la carpeta verificada
 // Completar al instalar. El paquete que navega no va en ninguna: se envuelve en platform/.
+// Si el paquete del framework también trae la navegación en una ruta interna, listá solo las rutas internas que usan las
+// pantallas, como 'marco/imagen', y no el paquete entero: listar un paquete permite todas sus rutas internas.
 const FRAMEWORK_UI = []; // framework de interfaz: solo ui/ y shared/ui
 const PERMITIDOS = []; // demás paquetes externos para features y shared
 // Con otro alias: un prefijo seguido de una carpeta de la estructura y algo dentro. '@acme/shared' sigue siendo un paquete.
 const OTRO_ALIAS = /^(?:[^./][^/]*\/|[@~#])(features|platform|shared|composicion|app)\/./;
+const NO_ES_CODIGO = /\.(css|scss|sass|less|styl|json|md|svg|png|jpe?g|gif|webp|avif|ico|woff2?|ttf|otf|mp3|mp4|wav|ogg|webm)$/i;
 const src = resolve(process.argv[2] ?? 'src');
 if (!existsSync(src)) {
   console.error(`${src}: la carpeta a verificar no existe`);
@@ -19,14 +22,14 @@ const archivos = (dir) =>
   readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
     e.isDirectory()
       ? archivos(join(dir, e.name))
-      : !/\.test\.\w+$|\.(md|css|scss|sass|less|styl)$/.test(e.name)
+      : !/\.(test|spec)\.\w+$|\.(md|css|scss|sass|less|styl)$/.test(e.name)
         ? [join(dir, e.name)]
         : [],
   );
 
 // 'features/reparto/ui/X.tsx' → { modulo: 'features/reparto', resto: 'ui/X.tsx' }. Sin módulo: código todavía fuera de la estructura.
 function ubicar(ruta) {
-  const partes = relative(src, ruta).split('/');
+  const partes = relative(src, ruta).split(/[\\/]/);
   if (['features', 'platform', 'shared'].includes(partes[0]) && partes.length >= 2)
     return { modulo: partes.slice(0, 2).join('/'), resto: partes.slice(2).join('/') };
   if (['app', 'composicion'].includes(partes[0])) return { modulo: partes[0], resto: partes.slice(1).join('/') };
@@ -34,6 +37,8 @@ function ubicar(ruta) {
 }
 
 const capa = (resto) => resto.split('/')[0];
+// La raíz del módulo o su index. Con módulos nativos el import tiene que nombrar el archivo.
+const esIndex = (resto) => /^(index(\.[jt]sx?)?)?$/.test(resto);
 const puede = {
   app: () => true,
   composicion: (destino) => destino !== 'app',
@@ -43,14 +48,18 @@ const puede = {
 };
 
 // import/export ... from, import '...', import('...') y require('...'). El primer grupo marca `import type`.
+// Un `@import` sin `from` es de una hoja de estilos, no de código.
 // Cada comentario se lee de una sola forma; si no, una lista de `export` comentada cuelga el chequeo.
-const IMPORTS = /(?:\b(?:import|export)\s+(type\s)?(?:[\w\s{},*$]|\/\/.*[\r\n]|\/\*(?:(?!\*\/)[\s\S])*\*\/)*?from\s*|\bimport\s*\(?\s*|\brequire\s*\(\s*)['"]([^'"]+)['"]/g;
+const IMPORTS = /(?:\b(?:import|export)\s+(type\s)?(?:[\w\s{},*$]|\/\/.*[\r\n]|\/\*(?:(?!\*\/)[\s\S])*\*\/)*?from\s*|(?<!@)\bimport\s*(?:\((?:\s|\/\*(?:(?!\*\/)[\s\S])*\*\/)*)?|\brequire\s*\(\s*)['"]([^'"]+)['"]/g;
+// Las cadenas y los demás comentarios se consumen para que un '/**' dentro de ellos no abra un JSDoc.
+const CADENAS_Y_COMENTARIOS = /(["'])(?:\\[\s\S]|(?!\1)[^\\\r\n])*\1|`(?:\\[\s\S]|[^\\`])*`|\/\/.*|\/\*[\s\S]*?\*\//g;
 
 const errores = [];
 let hayFeatures = false;
 const sinMigrar = [];
 for (const archivo of archivos(src)) {
-  const imports = [...readFileSync(archivo, 'utf8').matchAll(IMPORTS)];
+  const codigo = readFileSync(archivo, 'utf8');
+  const imports = [...codigo.matchAll(IMPORTS)];
   // Con otra extensión (componentes de un framework) solo cuenta si importa algo: el resto son imágenes, datos y demás.
   if (!/\.[jt]sx?$/.test(archivo) && !imports.length) continue;
   const origen = ubicar(archivo);
@@ -62,7 +71,9 @@ for (const archivo of archivos(src)) {
       errores.push(`${relative(process.cwd(), archivo)}: en una feature solo van index.ts y las capas ui, model y data`);
   }
 
-  for (const [, soloTipo, especificador] of imports) {
+  const jsdoc = [...codigo.matchAll(CADENAS_Y_COMENTARIOS)].filter(([texto]) => texto.startsWith('/**'));
+  for (const { 1: tipo, 2: especificador, index } of imports) {
+    const soloTipo = tipo || jsdoc.some((c) => index > c.index && index < c.index + c[0].length);
     const donde = `${relative(process.cwd(), archivo)} → ${especificador}`;
     const error = (motivo) => errores.push(`${donde}: ${motivo}`);
 
@@ -94,20 +105,21 @@ for (const archivo of archivos(src)) {
     if (['model', 'data'].includes(capaOrigen) && destino.modulo === 'shared/ui') error(`${capaOrigen} no importa shared/ui`);
 
     if (!destino.modulo) {
-      const esCodigo = !/\.(?![jt]sx?$)\w+$/.test(especificador); // global.css o logo.png no cuentan
+      // Por lista de lo que no es código: un punto en el nombre (productos.service) no es una extensión.
+      const esCodigo = !NO_ES_CODIGO.test(especificador);
       // Las pantallas viejas viven en app/ y usan código viejo: avisar por cada una taparía lo que importa la estructura nueva.
       if (origen.modulo && origen.modulo !== 'app' && esCodigo) sinMigrar.push(donde);
       continue;
     }
     if (mismoModulo) {
-      if (destino.resto === '' || destino.resto === 'index') error('un módulo no se importa a sí mismo por su index (ciclo)');
+      if (esIndex(destino.resto)) error('un módulo no se importa a sí mismo por su index (ciclo)');
       if (capaOrigen === 'ui' && capa(destino.resto) === 'data') error('ui no importa data');
       if (['model', 'data'].includes(capaOrigen) && capa(destino.resto) === 'ui') error('solo ui y el index importan ui');
       if (capaOrigen === 'data' && capa(destino.resto) === 'model' && !soloTipo)
         error('data importa de model solo tipos (import type)');
       continue;
     }
-    if (destino.resto !== '' && destino.resto !== 'index') error(`import profundo, usá la API pública de ${destino.modulo}`);
+    if (!esIndex(destino.resto)) error(`import profundo, usá la API pública de ${destino.modulo}`);
     if (capaOrigen === 'model' && destino.modulo.startsWith('platform/'))
       error('model no importa platform, llega por data o por contrato');
     if (origen.modulo && !puede[capa(origen.modulo)](destino.modulo))

@@ -41,7 +41,7 @@
 | `ui/` de una feature | `model/` | `data/` |
 | `model/` | `data/`, `shared/*`, sus contratos | `ui/`, `platform/*`, `shared/ui`, el framework de interfaz |
 | `model/reglas.ts` | Archivos de su propio `model/` | Todo lo demás, incluidos los paquetes |
-| `data/` | `platform/*`; de `model/`, solo tipos con `import type` | `ui/`, `shared/ui`, el framework de interfaz |
+| `data/` | `platform/*`; de `model/`, solo tipos | `ui/`, `shared/ui`, el framework de interfaz |
 
 El paquete que navega va en `platform/`; las features navegan por contrato. `composicion/` tampoco importa `app/`, porque las rutas la importan a ella.
 
@@ -53,22 +53,36 @@ El grafo es acíclico por construcción: ninguna flecha sube y ninguna va de lad
 
 El `index.ts` de una feature exporta solo cuatro tipos de cosas: pantallas o componentes de entrada para las rutas; comandos o consultas de solo lectura que otro módulo necesita (por ejemplo, `observarContextoRuta`); los contratos que la composición debe cumplir; y los tipos de esas firmas.
 
+Si una pantalla se descarga recién al abrir su ruta, el `index.ts` no la reexporta: exporta una función que la carga, y la ruta llama a esa función.
+
+```ts
+export const cargarDetallePedido = () => import('./ui/DetallePedido').then((m) => m.DetallePedido);
+```
+
+El motivo es que la composición importa el mismo `index.ts` y, con la pantalla reexportada, su código o sus estilos pueden entrar en la descarga inicial.
+
 Siempre son privados los stores, los repositorios, los DTOs, los mappers, los componentes internos y los casos de uso que nadie de afuera necesita. Si otro módulo necesita algo privado, la discusión es si entra en la API, no cómo saltarse la puerta.
 
 ## Estado, errores y sesión
 
-**Estado.** Cada dato tiene una sola feature dueña y solo ella lo escribe. En un caso de uso con `await`, el store se lee después de esperar: si se lee antes, al escribir se pisa cualquier cambio que haya ocurrido en el medio. Si el caso de uso guarda en el backend, la regla se valida antes de guardar y el backend rechaza los duplicados, porque dos llamadas a la vez pasan la validación. Una vez que el backend aceptó, la acción ya no se rechaza: al store releído se le aplica un cambio que no lanza, sin volver a validar, y que conserva lo que cambió mientras se guardaba. Si la sesión cambió mientras se guardaba, no se escribe nada ni se muestra un error.
+**Estado.** Cada dato tiene una sola feature dueña y solo ella lo escribe. En un caso de uso con `await`, el store se lee después de esperar: si se lee antes, al escribir se pisa cualquier cambio que haya ocurrido en el medio. Si el dato depende de un id, el store guarda un dato por id, por ejemplo `crearStore<Record<string, Mesa>>({})`, y cada carga mira y escribe solo la entrada de su id, porque la respuesta de un id anterior puede llegar última. Cada vez que la pantalla se muestra, la carga vuelve a pedir el dato aunque ya esté cargado: mientras tanto se ve el anterior, y la respuesta se guarda solo si ese dato no cambió durante la espera. Si el caso de uso guarda en el backend, la regla se valida antes de guardar y el backend rechaza los duplicados, porque dos llamadas a la vez pasan la validación. Una vez que el backend aceptó, la acción ya no se rechaza: al store releído se le aplica un cambio que no lanza, sin volver a validar, y que conserva lo que cambió mientras se guardaba. Si la sesión cambió mientras se guardaba, no se escribe nada ni se muestra un error.
 
 **Errores.** Las reglas y los casos de uso lanzan `Error` con un mensaje para el usuario y `ui/` lo muestra. `data/` traduce los errores técnicos antes de que lleguen a `model/`.
 
-**Sesión.** La composición le pasa el token a `platform/red`. Ninguna otra feature importa la de sesión para poder pedir datos. Cada feature con datos del usuario exporta un comando que vacía su store y la composición llama a todos esos comandos cuando la sesión termina. Una carga pedida en una sesión anterior se descarta: su respuesta no se guarda.
+**Sesión.** La composición le pasa el token a `platform/red`. Ninguna otra feature importa la de sesión para poder pedir datos. Cada feature con datos del usuario exporta un comando que vacía su store y la composición llama a todos esos comandos cuando la sesión termina. Una carga pedida en una sesión anterior se descarta: su respuesta no se guarda. Los stores y el token de `platform/red` son de un solo usuario; por eso, si la aplicación también se dibuja en un servidor, ahí no se conecta la sesión ni se cargan datos del usuario. El servidor dibuja el estado de carga y los datos se piden en el dispositivo, cuando la pantalla se muestra.
 
-## Ciclos y `shared` sin dueño
-
-Los ciclos se evitan con tres mecanismos, en este orden de preferencia: un callback inyectado por la composición; la observación de estado de solo lectura conectada por un flujo; y, si dos features necesitan los tipos de la otra, unirlas o mover el concepto a una sola.
+## `shared/` sin dueño
 
 `shared/` no acumula código sin dueño si se cumplen estas condiciones: no hay carpetas genéricas; algo sube solo cuando lo usan dos features con el mismo significado y se describe sin palabras del negocio; y vuelve a su feature cuando empieza a tener ramas por tipo de pantalla o de entidad.
 
 ## Cuándo dividir una feature
 
 Una feature se divide cuando su `model/` tiene subdominios que cambian por separado y con dueños distintos. La señal es que dos personas o equipos tocan el mismo módulo por motivos que nunca coinciden. Antes de eso, partí `model/` por subdominio (`model/pedidos/`, `model/entrega/`) en lugar de por capa.
+
+## Otros lenguajes
+
+En un proyecto que no está en JavaScript ni TypeScript valen las mismas reglas. La API pública de cada módulo es lo que declara público con el mecanismo del lenguaje, en vez de un `index.ts`.
+
+Cómo se controlan las fronteras depende del lenguaje. Si deja usar código de otra carpeta sin importarlo, `composicion/` y cada feature, `platform/<x>` y `shared/<x>` son módulos de compilación propios, y cada uno declara solo las dependencias que permite la tabla de "Dependencias permitidas". Si importa por archivo, las fronteras las controla un chequeo propio con esa misma tabla. El compilador no separa `ui/`, `model/` y `data/` dentro de una feature: se revisan a mano o con un chequeo propio.
+
+`check-boundaries.mjs` no se instala. Para confirmar que el control funciona, agregá un uso prohibido, comprobá que falla y sacalo. Donde los pasos dicen `package.json` y `npm run`, valen el archivo de dependencias y los comandos de compilar y testear del proyecto. El store de `shared/estado`, si hace falta, se escribe en el lenguaje del proyecto.

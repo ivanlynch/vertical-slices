@@ -70,6 +70,19 @@ const prohibidos = [
   ['features/a/ui/x.tsx', "import {\n  B, // arranca el GPS\n} from '@/features/b';", /features no puede depender de features\/b/],
   ['features/a/ui/x.tsx', "export {\n  B, /* arranca el GPS */\n} from '@/features/b';", /features no puede depender de features\/b/],
   ['features/a/ui/x.tsx', "import {\n  B, // viene from 'marco'\n} from '@/features/b';", /features no puede depender de features\/b/],
+  ['features/a/ui/x.tsx', "import { Y } from '../index.js';", /por su index/],
+  ['features/a/ui/x.tsx', "import { Y } from '../index.ts';", /por su index/],
+  ['features/a/ui/x.tsx', "import { Y } from '../index.jsx';", /por su index/],
+  ['features/a/ui/x.tsx', "import { Y } from '../index.tsx';", /por su index/],
+  ['features/a/ui/x.tsx', "import { B } from '@/features/b/index.js';", /features no puede depender de features\/b/],
+  ['composicion/x.ts', "import { t } from '@/features/a/model/turnos.js';", /import profundo, usá la API pública de features\/a/],
+  ['features/a/data/x.js', "/** @type {import('../model/reglas.js').Pedido} */\nimport { regla } from '../model/reglas.js';", /solo tipos/],
+  ['features/a/data/x.js', "const glob = 'src/**';\nimport { regla } from '../model/reglas.js';", /solo tipos/],
+  ['features/a/data/x.js', "const glob = `\nsrc/**\n`;\nimport { regla } from '../model/reglas.js';", /solo tipos/],
+  ['features/a/data/x.js', "// ver src/**\nimport { regla } from '../model/reglas.js';", /solo tipos/],
+  ['features/a/model/x.js', "/** @typedef {import('@/features/b').B} B */", /features no puede depender/],
+  ['app/rutas.ts', "import(/* nombre b */ '@/features/b/ui/B')", /import profundo, usá la API pública de features\/b/],
+  ['features/a/ui/X.ts', "import(/* nombre b */ '@/features/b')", /features no puede depender de features\/b/],
 ];
 for (const [archivo, codigo, motivo] of prohibidos)
   test(`prohíbe en ${archivo}: ${codigo}`, () => {
@@ -97,13 +110,27 @@ const permitidos = [
   ['shared/ui/x.ts', "import { consultar } from '@marco/consultas';", CON_LISTAS],
   ['features/a/ui/x.tsx', "import { consultar } from '@marco/consultas';\nimport x from '@marco/consultas/interno';", CON_LISTAS],
   ['features/a/ui/X.componente', "<script>\nimport { caso } from '../model/caso';\nimport { Boton } from '@/shared/ui';\n</script>"],
+  ['features/a/ui/X.componente', "<style>\n@import '@/shared/ui/formulario.css';\n</style>"],
   ['features/a/estilos.css', "@import '@/features/b/estilos.css';"],
   ['features/a/estilos.scss', '@import "marco/estilos";'],
   ['features/a/README.md', "import { B } from '@/features/b';"],
   ['features/a/ui/X.test.componente', "import { B } from '@/features/b';"],
+  ['features/a/ui/x.spec.ts', "import { x } from 'paquete-de-pruebas';"],
   ['features/a/logo.svg', '<svg></svg>'],
   ['features/a/model/x.ts', listaComentada('// arranca el GPS')],
   ['features/a/model/x.ts', listaComentada('/* arranca el GPS */')],
+  [
+    'composicion/x.ts',
+    [
+      "import { a } from '@/features/a/index.js';",
+      "import { b } from '@/features/a/index.ts';",
+      "import { c } from '@/features/a/index.jsx';",
+      "import { d } from '@/features/a/index.tsx';",
+    ].join('\n'),
+  ],
+  ['features/a/data/x.js', "/** @returns {Promise<import('../model/reglas.js').Pedido[]>} */"],
+  ['features/a/data/x.js', "/** @typedef {import('../model/reglas.js').Pedido} Pedido */"],
+  ['features/a/data/x.js', "/** @import { Pedido } from '../model/reglas.js' */"],
 ];
 for (const [archivo, codigo, script] of permitidos)
   test(`permite los imports normales de ${archivo}`, () => {
@@ -125,10 +152,34 @@ test('permite un paquete con scope solo por su nombre completo', () => {
   assert.match(stderr, /@marco\/consultas-extra: paquete no permitido ahí/);
 });
 
+test('con solo la ruta interna en la lista, no permite las demás del paquete', () => {
+  const script = join(dirCopia, 'check-boundaries-ruta-interna.mjs');
+  writeFileSync(script, readFileSync(SCRIPT, 'utf8').replace('const FRAMEWORK_UI = [', "const FRAMEWORK_UI = ['marco/imagen'"));
+  assert.equal(verificar('features/a/ui/x.tsx', "import x from 'marco/imagen';", { script }).status, 0);
+  const { status, stderr } = verificar('features/a/ui/x.tsx', "import x from 'marco/navegacion';", { script });
+  assert.equal(status, 1);
+  assert.match(stderr, /→ marco\/navegacion: paquete no permitido ahí/);
+});
+
 test('avisa, sin fallar, cuando un módulo usa código viejo', () => {
   const { status, stdout } = verificar('features/a/ui/x.tsx', "import { fecha } from '@/utils/fecha';");
   assert.equal(status, 0);
   assert.match(stdout, /fuera de la estructura:\n.*utils\/fecha/);
+});
+
+for (const viejo of ['@/services/productos.service', '@/components/Precio.componente'])
+  test(`avisa del código viejo con un punto en el nombre: ${viejo}`, () => {
+    const { status, stdout } = verificar('composicion/x.ts', `import { x } from '${viejo}';`);
+    assert.equal(status, 0);
+    assert.ok(stdout.includes(`fuera de la estructura:\n`) && stdout.includes(`→ ${viejo}\n`), stdout);
+  });
+
+test('no avisa de los archivos que no son código', () => {
+  const extensiones = 'css scss sass less styl json md svg png jpg jpeg gif webp avif ico woff woff2 ttf otf mp3 mp4 wav ogg webm';
+  const imports = [...extensiones.split(' ').map((e) => `@/archivo.${e}`), '@/LOGO.PNG'];
+  const { status, stdout } = verificar('composicion/x.ts', imports.map((i) => `import '${i}';`).join('\n'));
+  assert.equal(status, 0);
+  assert.equal(stdout, 'Fronteras OK\n');
 });
 
 test('falla si no encuentra ninguna feature', () => {
@@ -163,4 +214,25 @@ test('falla con un mensaje claro si la carpeta no existe', () => {
   assert.equal(status, 1);
   assert.match(stderr, /fronteras-no-existe\/src: la carpeta a verificar no existe/);
   assert.doesNotMatch(stderr, /ENOENT/);
+});
+
+// Copia en la que relative() devuelve barras invertidas, como en Windows: es la única que arma la ruta que se separa.
+const EN_WINDOWS = join(dirCopia, 'check-boundaries-windows.mjs');
+const windows = readFileSync(SCRIPT, 'utf8').replace(
+  "relative, resolve } from 'node:path';",
+  "resolve, win32 } from 'node:path';\nconst { relative } = win32;",
+);
+assert.match(windows, /const \{ relative \} = win32;/);
+writeFileSync(EN_WINDOWS, windows);
+
+test('en Windows acepta el código correcto', () => {
+  const { status, stdout } = verificar('features/a/ui/x.tsx', "import { caso } from '../model/caso';", { script: EN_WINDOWS });
+  assert.equal(status, 0);
+  assert.equal(stdout, 'Fronteras OK\n');
+});
+
+test('en Windows prohíbe importar otra feature', () => {
+  const { status, stderr } = verificar('features/a/ui/x.tsx', "import { B } from '@/features/b';", { script: EN_WINDOWS });
+  assert.equal(status, 1);
+  assert.match(stderr, /features no puede depender de features\/b/);
 });

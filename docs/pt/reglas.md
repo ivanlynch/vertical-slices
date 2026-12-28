@@ -1,0 +1,91 @@
+---
+fuente: dd41c685c654fe7266c7982f519b2f1412acfeeb
+---
+# Regras da arquitetura vertical slices
+
+## Conceitos
+
+**Feature.** Módulo dono de algo que o usuário faz, com um motivo próprio para mudar. Reúne telas, regras, estado e acesso a dados desse assunto. Se for apagada, a única coisa que quebra é o que importava o seu `index.ts`, e isso está sempre na composição ou nas rotas.
+
+**Platform.** Capacidade técnica do dispositivo ou do ambiente: ler o GPS, escanear um código, abrir um app de mapas, fazer uma requisição. Sabe o *como*, nunca o *para quê*. Muda quando muda uma biblioteca ou uma permissão do sistema operacional.
+
+**Shared/ui.** Componentes visuais com o mesmo significado em qualquer tela: botão, input, texto com tema. Não faz fetch, não navega, não tem textos de negócio.
+
+**Shared/estado.** Store mínimo com `leer`, `escribir` e `suscribir`. Existe quando alguma feature compartilha estado entre telas; cada feature cria o seu próprio store com ele.
+
+**Composição.** O único lugar que conhece todas as features. Conecta o que uma feature precisa com o que outra oferece ou com `platform/`, e resolve a navegação entre features.
+
+**Contrato (porta).** Interface que uma feature declara, nos seus próprios termos, para o que precisa de fora. Quem o define é o consumidor, não o fornecedor.
+
+**Fluxo.** Coordenação entre duas ou mais features que não pertence a nenhuma. Fica em `composicion/flujos/` e se lê de cima para baixo.
+
+## Onde vai cada coisa
+
+| O quê | Onde | Onde não |
+|---|---|---|
+| Tela | `features/<dueña>/ui/`; a rota apenas a importa e passa as dependências para ela | `app/` com lógica, `shared/` |
+| Regra de negócio | `features/<dueña>/model/reglas.ts`, pura | Componentes de UI; copiada em outra feature |
+| Validação de formulário | `ui/` da feature | `model/`, a não ser que também precise ser cumprida fora do formulário |
+| Validação final | O caso de uso em `model/` sempre a aplica; a UI pode antecipá-la | Só na UI |
+| Componente reutilizável | Na feature se tiver negócio; em `shared/ui` se puder ser descrito sem palavras do negócio e for usado por duas features | `shared/ui` com props como `esCancelacion` ou `estadoPedido` |
+| Integração com o dispositivo | `platform/<capacidad>/` | Chamadas ao SO a partir de telas |
+| Serviço próprio de uma feature | `features/<x>/data/` | Chamadas soltas em telas |
+| Tipo de um conceito de negócio | Na feature dona; entre features trafegam ids primitivos | `shared/` |
+
+## Dependências permitidas
+
+| De | Pode importar | Não pode importar |
+|---|---|---|
+| `app/` (rotas) | `composicion/`; `index.ts` de features, `platform/*` e `shared/*` | Internos de qualquer módulo |
+| `composicion/` | `index.ts` de features, `platform/*` e `shared/*` | `app/`, internos de qualquer módulo |
+| `features/x` | Seus próprios arquivos, apenas em `index.ts`, `ui/`, `model/` e `data/`; `index.ts` de `platform/*` e `shared/*`; os pacotes de `PERMITIDOS` e, apenas a partir de `ui/`, os de `FRAMEWORK_UI` | Qualquer coisa de outra feature, incluindo tipos; `app/`; `composicion/`; outros pacotes externos |
+| `platform/x` | Seus próprios arquivos | Features, `shared/`, `app/`, `composicion/` |
+| `shared/x` | Outros módulos de `shared/`; os pacotes de `PERMITIDOS` e, apenas a partir de `shared/ui`, os de `FRAMEWORK_UI` | Todo o resto |
+| `ui/` de uma feature | `model/` | `data/` |
+| `model/` | `data/`, `shared/*`, seus contratos | `ui/`, `platform/*`, `shared/ui`, o framework de interface |
+| `model/reglas.ts` | Arquivos do seu próprio `model/` | Todo o resto, incluindo os pacotes |
+| `data/` | `platform/*`; de `model/`, apenas tipos | `ui/`, `shared/ui`, o framework de interface |
+
+O pacote que navega vai em `platform/`; as features navegam por contrato. `composicion/` também não importa `app/`, porque são as rotas que a importam.
+
+`model/` importa `data/` diretamente, sem uma interface no meio. A escolha foi essa porque o que mais vale a pena testar já está isolado em `reglas.ts`, e a inversão acrescenta código de ligação em cada feature. O custo é que um caso de uso não é testado sem o seu `data/`.
+
+O grafo é acíclico por construção: nenhuma seta sobe e nenhuma vai para o lado, exceto entre módulos de `shared/`, onde os ciclos são cuidados na revisão. Uma mudança em uma feature só pode quebrar essa feature e a linha da composição que a conecta.
+
+## API pública
+
+O `index.ts` de uma feature exporta apenas quatro tipos de coisas: telas ou componentes de entrada para as rotas; comandos ou consultas somente leitura de que outro módulo precisa (por exemplo, `observarContextoRuta`); os contratos que a composição deve cumprir; e os tipos dessas assinaturas.
+
+Se uma tela só é baixada quando a sua rota é aberta, o `index.ts` não a reexporta: exporta uma função que a carrega, e a rota chama essa função.
+
+```ts
+export const cargarDetallePedido = () => import('./ui/DetallePedido').then((m) => m.DetallePedido);
+```
+
+O motivo é que a composição importa o mesmo `index.ts` e, com a tela reexportada, o código ou os estilos dela podem entrar no download inicial.
+
+São sempre privados os stores, os repositórios, os DTOs, os mappers, os componentes internos e os casos de uso de que ninguém de fora precisa. Se outro módulo precisa de algo privado, a discussão é se isso entra na API, não como pular a porta.
+
+## Estado, erros e sessão
+
+**Estado.** Cada dado tem uma única feature dona e só ela o escreve. Em um caso de uso com `await`, o store é lido depois da espera: se for lido antes, a escrita sobrescreve qualquer mudança que tenha acontecido no meio. Se o dado depende de um id, o store guarda um dado por id, por exemplo `crearStore<Record<string, Mesa>>({})`, e cada carga olha e escreve apenas a entrada do seu id, porque a resposta de um id anterior pode chegar por último. Toda vez que a tela é mostrada, a carga pede o dado novamente mesmo que ele já esteja carregado: enquanto isso, o anterior continua visível, e a resposta só é guardada se esse dado não mudou durante a espera. Se o caso de uso salva no backend, a regra é validada antes de salvar e o backend rejeita os duplicados, porque duas chamadas simultâneas passam pela validação. Depois que o backend aceitou, a ação não é mais rejeitada: ao store relido é aplicada uma mudança que não lança, sem validar de novo, e que preserva o que mudou enquanto se salvava. Se a sessão mudou enquanto se salvava, nada é escrito e nenhum erro é mostrado.
+
+**Erros.** As regras e os casos de uso lançam `Error` com uma mensagem para o usuário e `ui/` a mostra. `data/` traduz os erros técnicos antes que cheguem a `model/`.
+
+**Sessão.** A composição passa o token para `platform/red`. Nenhuma outra feature importa a de sessão para poder pedir dados. Cada feature com dados do usuário exporta um comando que esvazia o seu store, e a composição chama todos esses comandos quando a sessão termina. Uma carga pedida em uma sessão anterior é descartada: a resposta dela não é guardada. Os stores e o token de `platform/red` são de um único usuário; por isso, se a aplicação também é renderizada em um servidor, lá a sessão não é conectada nem são carregados dados do usuário. O servidor renderiza o estado de carregamento e os dados são pedidos no dispositivo, quando a tela é mostrada.
+
+## `shared/` sem dono
+
+`shared/` não acumula código sem dono se estas condições forem cumpridas: não há pastas genéricas; algo só sobe quando é usado por duas features com o mesmo significado e pode ser descrito sem palavras do negócio; e volta para a sua feature quando começa a ter ramificações por tipo de tela ou de entidade.
+
+## Quando dividir uma feature
+
+Uma feature é dividida quando o seu `model/` tem subdomínios que mudam separadamente e com donos diferentes. O sinal é que duas pessoas ou equipes mexem no mesmo módulo por motivos que nunca coincidem. Antes disso, divida `model/` por subdomínio (`model/pedidos/`, `model/entrega/`) em vez de por camada.
+
+## Outras linguagens
+
+Em um projeto que não está em JavaScript nem TypeScript, valem as mesmas regras. A API pública de cada módulo é o que ele declara público com o mecanismo da linguagem, em vez de um `index.ts`.
+
+Como as fronteiras são controladas depende da linguagem. Se ela permite usar código de outra pasta sem importá-lo, `composicion/` e cada feature, `platform/<x>` e `shared/<x>` são módulos de compilação próprios, e cada um declara apenas as dependências que a tabela de "Dependências permitidas" permite. Se importa por arquivo, as fronteiras são controladas por uma verificação de fronteiras própria com essa mesma tabela. O compilador não separa `ui/`, `model/` e `data/` dentro de uma feature: eles são revisados à mão ou com uma verificação de fronteiras própria.
+
+`check-boundaries.mjs` não é instalado. Para confirmar que o controle funciona, adicione um uso proibido, verifique que ele falha e remova-o. Onde os passos dizem `package.json` e `npm run`, valem o arquivo de dependências e os comandos de compilar e testar do projeto. O store de `shared/estado`, se for necessário, é escrito na linguagem do projeto.

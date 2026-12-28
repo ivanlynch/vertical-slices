@@ -6,6 +6,8 @@ Define una arquitectura, no una guía de un framework. Ni la skill, ni el cheque
 
 Cada regla se escribe en un solo lugar, `skills/aplicar-vertical-slices/`. Las páginas de reglas y de ejemplos de `docs/` incluyen esos archivos; no copies su contenido.
 
+La web se escribe en español y se traduce al inglés (`docs/en/`) y al portugués de Brasil (`docs/pt/`). Cada traducción guarda en `fuente` el id de git del texto que tradujo, y `node docs/traducciones.mjs` avisa cuáles quedaron viejas y qué cambió. Se actualizan en un commit aparte: un cambio en la skill o en las páginas en español no las toca. Los nombres de carpetas y de código no se traducen, porque son los que busca el chequeo de fronteras.
+
 ## Git
 
 - Todo cambio entra a `main` por pull request, y la mergea el usuario.

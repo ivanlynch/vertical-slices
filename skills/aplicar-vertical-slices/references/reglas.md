@@ -61,7 +61,7 @@ Siempre son privados los stores, los repositorios, los DTOs, los mappers, los co
 
 **Errores.** Las reglas y los casos de uso lanzan `Error` con un mensaje para el usuario y `ui/` lo muestra. `data/` traduce los errores técnicos antes de que lleguen a `model/`.
 
-**Sesión.** La composición le pasa el token a `platform/red`. Ninguna otra feature importa la de sesión para poder pedir datos. Cada feature con datos del usuario exporta un comando que vacía su store y la composición llama a todos esos comandos cuando la sesión termina. Una carga pedida en una sesión anterior se descarta: su respuesta no se guarda.
+**Sesión.** La composición le pasa el token a `platform/red`. Ninguna otra feature importa la de sesión para poder pedir datos. Cada feature con datos del usuario exporta un comando que vacía su store y la composición llama a todos esos comandos cuando la sesión termina. Una carga pedida en una sesión anterior se descarta: su respuesta no se guarda. Los stores y el token de `platform/red` son de un solo usuario; por eso, si la aplicación también se dibuja en un servidor, ahí no se conecta la sesión ni se cargan datos del usuario. El servidor dibuja el estado de carga y los datos se piden en el dispositivo, cuando la pantalla se muestra.
 
 ## `shared/` sin dueño
 

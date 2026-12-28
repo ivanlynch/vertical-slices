@@ -1,5 +1,5 @@
 ---
-fuente: d310f1e3aa131254cc32b48a1573d81333d6ce8c
+fuente: 1aceb3a37d658580f1730a77d143a47301401a48
 ---
 
 # Rules of the vertical slices architecture
@@ -87,9 +87,11 @@ A feature is split when its `model/` has subdomains that change separately and h
 
 In a project that isn't in JavaScript or TypeScript, the same rules apply. Each module's public API is what it declares public using the language's mechanism, instead of an `index.ts`.
 
-How boundaries are enforced depends on the language. If it lets you use code from another folder without importing it, `composicion/` and each feature, `platform/<x>`, and `shared/<x>` are their own compilation modules, and each declares only the dependencies allowed by the "Allowed dependencies" table. If it imports by file, boundaries are enforced by a custom check with that same table. The compiler doesn't separate `ui/`, `model/`, and `data/` within a feature: they're reviewed by hand or with a custom check.
+How boundaries are enforced depends on the language. If it lets you use code from another folder without importing it, `composicion/` and each feature, `platform/<x>`, and `shared/<x>` are their own compilation modules, and each declares only the dependencies allowed by the "Allowed dependencies" table. If it imports by file or by folder, boundaries are enforced by a custom check with that same table. The compiler doesn't separate `ui/`, `model/`, and `data/` within a feature: they're reviewed by hand or with a custom check.
 
 If creating a value requires its type's constructor, `data/` can import the data types from `model/` and construct them, but it can't use its rules or its use cases. From `model/`, the custom check accepts in `data/` only the import of those types.
+
+If the language imports whole folders and doesn't allow cycles between them, the rules and the data types go in `model/reglas/`, which imports nothing from the feature. From `model/`, `data/` imports only `model/reglas/`. The use cases stay in `model/` and import `data/` and `model/reglas/`.
 
 `check-boundaries.mjs` is not installed. To confirm that the enforcement works, add a forbidden use, verify that it fails, and remove it. Where the steps say `package.json` and `npm run`, the project's dependency file and its build and test commands apply. The `shared/estado` store, if needed, is written in the project's language. A listener must be able to stop observing during a notification: the others still receive that notification, and the one that left doesn't receive any more.
 

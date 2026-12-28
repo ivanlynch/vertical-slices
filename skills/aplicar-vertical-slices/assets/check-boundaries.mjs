@@ -5,6 +5,8 @@ import { basename, dirname, join, relative, resolve } from 'node:path';
 
 const ALIAS = '@/'; // alias de tsconfig.json que apunta a la carpeta verificada
 // Completar al instalar. El paquete que navega no va en ninguna: se envuelve en platform/.
+// Si el paquete del framework también trae la navegación en una ruta interna, listá solo las rutas internas que usan las
+// pantallas, como 'marco/imagen', y no el paquete entero: listar un paquete permite todas sus rutas internas.
 const FRAMEWORK_UI = []; // framework de interfaz: solo ui/ y shared/ui
 const PERMITIDOS = []; // demás paquetes externos para features y shared
 // Con otro alias: un prefijo seguido de una carpeta de la estructura y algo dentro. '@acme/shared' sigue siendo un paquete.

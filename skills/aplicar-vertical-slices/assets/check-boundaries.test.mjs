@@ -149,6 +149,15 @@ test('permite un paquete con scope solo por su nombre completo', () => {
   assert.match(stderr, /@marco\/consultas-extra: paquete no permitido ahí/);
 });
 
+test('con solo la ruta interna en la lista, no permite las demás del paquete', () => {
+  const script = join(dirCopia, 'check-boundaries-ruta-interna.mjs');
+  writeFileSync(script, readFileSync(SCRIPT, 'utf8').replace('const FRAMEWORK_UI = [', "const FRAMEWORK_UI = ['marco/imagen'"));
+  assert.equal(verificar('features/a/ui/x.tsx', "import x from 'marco/imagen';", { script }).status, 0);
+  const { status, stderr } = verificar('features/a/ui/x.tsx', "import x from 'marco/navegacion';", { script });
+  assert.equal(status, 1);
+  assert.match(stderr, /→ marco\/navegacion: paquete no permitido ahí/);
+});
+
 test('avisa, sin fallar, cuando un módulo usa código viejo', () => {
   const { status, stdout } = verificar('features/a/ui/x.tsx', "import { fecha } from '@/utils/fecha';");
   assert.equal(status, 0);

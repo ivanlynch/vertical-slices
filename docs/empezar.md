@@ -32,7 +32,7 @@ Es un script sin dependencias para proyectos en JavaScript o TypeScript, que rev
 }
 ```
 
-Al principio del script hay dos listas para completar. `FRAMEWORK_UI` lleva los paquetes de tu framework de interfaz, que solo se pueden importar desde `ui/` y `shared/ui`. `PERMITIDOS` lleva los demás paquetes que aceptás en las features y en `shared/`. Cualquier otro paquete se envuelve en `platform/`.
+Al principio del script hay dos listas para completar. `FRAMEWORK_UI` lleva lo que las pantallas importan de tu framework de interfaz, que solo se puede importar desde `ui/` y `shared/ui`. `PERMITIDOS` lleva los demás paquetes que aceptás en las features y en `shared/`. Cualquier otro paquete se envuelve en `platform/`.
 
 El script espera que el alias `@/` apunte a `src/`. Para confirmar que controla de verdad, agregá un import prohibido, comprobá que falle y sacalo.
 

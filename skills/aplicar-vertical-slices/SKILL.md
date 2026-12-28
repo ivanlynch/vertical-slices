@@ -60,7 +60,7 @@ Si la adopta en un proyecto con otra estructura, no la reescribas entera: el có
 
 Si el proyecto no lo tiene, copiá `assets/check-boundaries.mjs` a `scripts/` del proyecto y agregá en `package.json` el script `"check:boundaries": "node scripts/check-boundaries.mjs"`. Sin dependencias, comprueba todas las reglas de la tabla "Dependencias permitidas" de `references/reglas.md`. Si el proyecto ya tiene una copia, comparala con la del skill y actualizala si quedó vieja, conservando sus paquetes permitidos.
 
-Completá en el script `FRAMEWORK_UI` (framework de interfaz, solo para `ui/` y `shared/ui`) y `PERMITIDOS` (demás paquetes para `features/` y `shared/`). El paquete que navega no va en ninguna: se envuelve en `platform/`. Sirve para JavaScript y TypeScript, y revisa también componentes con otra extensión que tengan imports.
+Completá en el script `FRAMEWORK_UI` (framework de interfaz, solo para `ui/` y `shared/ui`) y `PERMITIDOS` (demás paquetes para `features/` y `shared/`). Antes, leé el comentario que está arriba de las listas. Sirve para JavaScript y TypeScript, y revisa también componentes con otra extensión que tengan imports.
 
 Corré el chequeo antes de escribir código. Si ya hay violaciones, anotalas y contáselas al usuario, sin corregirlas.
 

@@ -153,14 +153,15 @@ export const dependenciasChat: DependenciasChat = {
 
 ```ts
 // composicion/sesion.ts — observarToken, de la feature sesion, avisa el token actual y cada cambio, con null al salir
-import { vaciarReparto } from '@/features/reparto';
+import { cargarRuta, vaciarReparto } from '@/features/reparto';
 import { observarToken } from '@/features/sesion';
 import { usarToken } from '@/platform/red';
 
-export function conectarSesion(): () => void {
+export function conectarSesion(alFallar: (e: Error) => void): () => void {
   return observarToken((token) => {
     usarToken(token);
-    if (!token) vaciarReparto();
+    if (token) cargarRuta().catch(alFallar);
+    else vaciarReparto();
   });
 }
 ```
@@ -172,7 +173,7 @@ export { dependenciasChat, dependenciasReparto } from './dependencias';
 export { conectarSesion } from './sesion';
 ```
 
-`app/` llama a `conectarSesion()` una sola vez al arrancar y espera a que termine la lectura de la sesión guardada antes de mostrar una pantalla que carga datos del usuario; mientras tanto muestra el estado de carga.
+`app/` llama a `conectarSesion(mostrarError)` una sola vez al arrancar, donde `mostrarError` es la función que muestra el error al usuario, y espera a que termine la lectura de la sesión guardada antes de mostrar una pantalla que carga datos del usuario; mientras tanto muestra el estado de carga.
 
 ## Flujo entre features
 
@@ -197,7 +198,7 @@ export function iniciarFlujoOperarRuta(alFallar: (e: Error) => void): () => void
 }
 ```
 
-`app/` llama a `iniciarFlujoOperarRuta(mostrarError)` una sola vez al arrancar. Como el flujo no tiene pantalla, `mostrarError` es la función que muestra el error al usuario. Los comandos se encolan porque detener puede llegar mientras iniciar todavía espera. Además, el flujo recibe un aviso por cada cambio del store, así que los comandos que llama tienen que poder repetirse sin efecto: `iniciarSeguimiento` con el seguimiento ya activo solo actualiza el contexto.
+`app/` llama a `iniciarFlujoOperarRuta(mostrarError)` una sola vez al arrancar. Recibe la misma función porque el flujo no tiene pantalla. Los comandos se encolan porque detener puede llegar mientras iniciar todavía espera. Además, el flujo recibe un aviso por cada cambio del store, así que los comandos que llama tienen que poder repetirse sin efecto: `iniciarSeguimiento` con el seguimiento ya activo solo actualiza el contexto.
 
 ## Ruta
 

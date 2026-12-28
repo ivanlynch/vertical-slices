@@ -53,6 +53,14 @@ El grafo es acíclico por construcción: ninguna flecha sube y ninguna va de lad
 
 El `index.ts` de una feature exporta solo cuatro tipos de cosas: pantallas o componentes de entrada para las rutas; comandos o consultas de solo lectura que otro módulo necesita (por ejemplo, `observarContextoRuta`); los contratos que la composición debe cumplir; y los tipos de esas firmas.
 
+Si una pantalla se descarga recién al abrir su ruta, el `index.ts` no la reexporta: exporta una función que la carga, y la ruta llama a esa función.
+
+```ts
+export const cargarDetallePedido = () => import('./ui/DetallePedido').then((m) => m.DetallePedido);
+```
+
+El motivo es que la composición importa el mismo `index.ts` y, con la pantalla reexportada, su código o sus estilos pueden entrar en la descarga inicial.
+
 Siempre son privados los stores, los repositorios, los DTOs, los mappers, los componentes internos y los casos de uso que nadie de afuera necesita. Si otro módulo necesita algo privado, la discusión es si entra en la API, no cómo saltarse la puerta.
 
 ## Estado, errores y sesión

@@ -19,7 +19,7 @@ const archivos = (dir) =>
   readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
     e.isDirectory()
       ? archivos(join(dir, e.name))
-      : !/\.test\.\w+$|\.(md|css|scss|sass|less|styl)$/.test(e.name)
+      : !/\.(test|spec)\.\w+$|\.(md|css|scss|sass|less|styl)$/.test(e.name)
         ? [join(dir, e.name)]
         : [],
   );

@@ -107,6 +107,7 @@ const permitidos = [
   ['features/a/estilos.scss', '@import "marco/estilos";'],
   ['features/a/README.md', "import { B } from '@/features/b';"],
   ['features/a/ui/X.test.componente', "import { B } from '@/features/b';"],
+  ['features/a/ui/x.spec.ts', "import { x } from 'paquete-de-pruebas';"],
   ['features/a/logo.svg', '<svg></svg>'],
   ['features/a/model/x.ts', listaComentada('// arranca el GPS')],
   ['features/a/model/x.ts', listaComentada('/* arranca el GPS */')],

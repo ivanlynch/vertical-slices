@@ -34,6 +34,8 @@ function verificar(archivo, codigo, { conFeature = true, script = SCRIPT } = {})
 const listaComentada = (comentario) => `export {\n${Array.from({ length: 30 }, (_, i) => `  n${i}, ${comentario}`).join('\n')}\n};`;
 
 const prohibidos = [
+  ['features/a/ui/x.tsx', "import { Vista } from '@/platform/camara';", /ui no importa platform/],
+  ['features/a/ui/x.tsx', "import type { Foto } from '@/platform/camara';", /ui no importa platform/],
   ['features/a/ui/x.tsx', "import type { B } from '@/features/b';", /features no puede depender/],
   ['features/a/ui/x.tsx', "const b = require('@/features/b');", /features no puede depender/],
   ['features/a/ui/x.tsx', "const b = import('@/features/b');", /features no puede depender/],
@@ -92,6 +94,7 @@ for (const [archivo, codigo, motivo] of prohibidos)
   });
 
 const permitidos = [
+  ['composicion/x.ts', "import { Vista } from '@/platform/camara';"],
   ['features/a/index.ts', "export { X } from './ui/X';\nexport { leer } from './model/x';"],
   ['features/a/ui/x.tsx', "import { Vista } from 'marco';\nimport { Boton } from '@/shared/ui';\nimport { caso } from '../model/caso';", CON_LISTAS],
   ['features/a/model/x.ts', "import { crearStore } from '@/shared/estado';\nimport { api } from '../data/api';"],

@@ -122,6 +122,7 @@ for (const archivo of archivos(src)) {
     if (!esIndex(destino.resto)) error(`import profundo, usá la API pública de ${destino.modulo}`);
     if (capaOrigen === 'model' && destino.modulo.startsWith('platform/'))
       error('model no importa platform, llega por data o por contrato');
+    if (capaOrigen === 'ui' && destino.modulo.startsWith('platform/')) error('ui no importa platform');
     if (origen.modulo && !puede[capa(origen.modulo)](destino.modulo))
       error(`${capa(origen.modulo)} no puede depender de ${destino.modulo}`);
   }

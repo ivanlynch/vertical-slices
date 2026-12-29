@@ -1,5 +1,5 @@
 ---
-fuente: 4847f2e71ea5b31b4db33c3f543a8c48384e3dbf
+fuente: df22a33f273a0e57adb3e13286af6458c9405a73
 ---
 
 # Rules of the vertical slices architecture
@@ -73,7 +73,7 @@ Stores, repositories, DTOs, mappers, internal components, and use cases that nob
 
 **Errors.** Rules and use cases throw `Error` with a message for the user, and `ui/` displays it. `data/` translates technical errors before they reach `model/`. If the application has more than one language, `model/` and `data/` throw the `Error` with a key, such as `sinLugares`, instead of the text. `ui/` stores the key and translates it when rendering, with the project's internationalization mechanism, so that the message changes if the user changes language. `mostrarError`, in `app/`, does the same with the errors from flows and from the session.
 
-**Session.** The composition passes the token to `platform/red`. `platform/red` gives notice when the server rejects a request that carried the current token, and the composition connects that notice to the session feature's command that closes it. A request without a token, such as a sign-in with the wrong password, doesn't count, and neither does one with an earlier token. No other feature imports the session one in order to request data. Each feature with user data exports a command that empties its store, and the composition calls all those commands when the session ends. A load requested in a previous session is discarded: neither is its response saved nor its error shown. The stores and the `platform/red` token belong to a single user; that's why, if the application is also rendered on a server, the session isn't connected there and no user data is loaded. The server renders the loading state and the data is requested on the device, when the screen is shown.
+**Session.** The composition passes the token to `platform/red`. `platform/red` gives notice when the server rejects a request that carried the current token, and the composition connects that notice to the session feature's command that closes it. A request without a token, such as a sign-in with the wrong password, doesn't count, and neither does one with an earlier token. No other feature imports the session one in order to request data. Each feature with user data exports a command that empties its store, and the composition calls all those commands when the session ends. A load requested in a previous session is discarded: neither is its response saved nor its error shown. The stores and the `platform/red` token belong to a single user; that's why, if the application is also rendered on a server, the session isn't connected there and no user data is loaded. The server renders the loading state and the data is requested on the device, when the screen is shown. `app/` observes whether there is a session while the application is open, not only at startup. When the session ends, it closes the screens with user data and shows the sign-in one; when it starts, it shows the user's ones. A token change with the session open doesn't change the screen.
 
 ## `shared/` without an owner
 

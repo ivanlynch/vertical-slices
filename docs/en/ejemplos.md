@@ -1,5 +1,5 @@
 ---
-fuente: 8b3e5d5fc4c5905e3b9d842ca1aa7fc6fdefd43f
+fuente: 4ab66d9b4cb02b210612b58c0f91c76f05cd9a99
 ---
 
 # Templates
@@ -309,7 +309,7 @@ export { dependenciasChat, dependenciasReparto } from './dependencias';
 export { conectarSesion } from './sesion';
 ```
 
-`app/` calls `conectarSesion(mostrarError)` only once at startup, where `mostrarError` is the function that shows the error to the user, and waits for the read of the saved session to finish before showing a screen that loads user data; meanwhile it shows the loading state.
+`app/` calls `conectarSesion(mostrarError)` only once at startup, where `mostrarError` is the function that shows the error to the user, and waits for the read of the saved session to finish before showing a screen that loads user data; meanwhile it shows the loading state. To choose the screen, it starts observing the session with `observarToken` after calling `conectarSesion` and after that read finishes: that way `platform/red` already has the token when the screen requests its data.
 
 ## Flow between features
 

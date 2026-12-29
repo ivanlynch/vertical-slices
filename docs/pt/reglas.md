@@ -1,5 +1,5 @@
 ---
-fuente: 4847f2e71ea5b31b4db33c3f543a8c48384e3dbf
+fuente: df22a33f273a0e57adb3e13286af6458c9405a73
 ---
 # Regras da arquitetura vertical slices
 
@@ -72,7 +72,7 @@ São sempre privados os stores, os repositórios, os DTOs, os mappers, os compon
 
 **Erros.** As regras e os casos de uso lançam `Error` com uma mensagem para o usuário e `ui/` a mostra. `data/` traduz os erros técnicos antes que cheguem a `model/`. Se a aplicação tem mais de um idioma, `model/` e `data/` lançam o `Error` com uma chave, como `sinLugares`, em vez do texto. `ui/` guarda a chave e a traduz ao renderizar, com o mecanismo de idiomas do projeto, para que o aviso mude se o usuário mudar de idioma. `mostrarError`, em `app/`, faz o mesmo com os erros dos fluxos e da sessão.
 
-**Sessão.** A composição passa o token para `platform/red`. `platform/red` avisa quando o servidor rejeita uma requisição que levava o token atual, e a composição conecta esse aviso com o comando da feature de sessão que a encerra. Não conta uma requisição sem token, como um login com a senha errada, nem uma com um token anterior. Nenhuma outra feature importa a de sessão para poder pedir dados. Cada feature com dados do usuário exporta um comando que esvazia o seu store, e a composição chama todos esses comandos quando a sessão termina. Uma carga pedida em uma sessão anterior é descartada: nem a resposta dela é guardada nem o seu erro é mostrado. Os stores e o token de `platform/red` são de um único usuário; por isso, se a aplicação também é renderizada em um servidor, lá a sessão não é conectada nem são carregados dados do usuário. O servidor renderiza o estado de carregamento e os dados são pedidos no dispositivo, quando a tela é mostrada.
+**Sessão.** A composição passa o token para `platform/red`. `platform/red` avisa quando o servidor rejeita uma requisição que levava o token atual, e a composição conecta esse aviso com o comando da feature de sessão que a encerra. Não conta uma requisição sem token, como um login com a senha errada, nem uma com um token anterior. Nenhuma outra feature importa a de sessão para poder pedir dados. Cada feature com dados do usuário exporta um comando que esvazia o seu store, e a composição chama todos esses comandos quando a sessão termina. Uma carga pedida em uma sessão anterior é descartada: nem a resposta dela é guardada nem o seu erro é mostrado. Os stores e o token de `platform/red` são de um único usuário; por isso, se a aplicação também é renderizada em um servidor, lá a sessão não é conectada nem são carregados dados do usuário. O servidor renderiza o estado de carregamento e os dados são pedidos no dispositivo, quando a tela é mostrada. `app/` observa se há sessão enquanto a aplicação está aberta, não só na inicialização. Quando a sessão termina, fecha as telas com dados do usuário e mostra a de login; quando começa, mostra as do usuário. Uma mudança de token com a sessão aberta não muda de tela.
 
 ## `shared/` sem dono
 

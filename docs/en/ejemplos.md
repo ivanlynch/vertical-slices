@@ -1,5 +1,5 @@
 ---
-fuente: 8c1a0a1c619753855dfca1d45a0e9a148b97967a
+fuente: a30fa897b7642333e0440aabf40ee868d653561e
 ---
 
 # Templates
@@ -136,9 +136,14 @@ export async function iniciarRuta(deps: Pick<DependenciasReparto, 'ubicacionDisp
   if (!ruta) throw new Error('The route has not loaded yet');
   const cambio = reglas.iniciarRuta(ruta, ubicacionActiva); // validates before saving
   const guardadaEn = sesion;
-  await guardarInicio(ruta.id).catch((e) => {
-    if (guardadaEn === sesion) throw e;
-  });
+  try {
+    await guardarInicio(ruta.id);
+  } catch (e) {
+    if (guardadaEn !== sesion) return;
+    await cargarRuta().catch(() => {}); // the backend may have saved it anyway
+    if (guardadaEn !== sesion || store.leer()?.activa) return;
+    throw e;
+  }
   if (guardadaEn !== sesion) return;
   guardadas++; // counts even if the route isn't loaded
   const actual = store.leer();

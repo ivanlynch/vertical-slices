@@ -1,5 +1,5 @@
 ---
-fuente: b19860ced03e3a70ddf9a1776edab54ba9cd9d87
+fuente: 50fbe7d87cc5099d5adb6d154991d484ef699e28
 ---
 
 # The layers
@@ -21,7 +21,7 @@ The courier taps “Start route”. This is what happens:
 7. **`ui/`** was observing the route, so it redraws: the button now says “Route started”.
 8. **`composicion/flujos/`** was also observing it and starts location tracking. `reparto` doesn't know that tracking exists, and tracking doesn't know who started it.
 
-If something fails in steps 2 to 5, the error travels up to `ui/`, which shows its message and enables the button again. No layer in between catches it to hide it, unless the session changed while saving: that error is discarded.
+If something fails in steps 2 to 5, the error travels up to `ui/`, which shows its message and enables the button again. If what fails is saving, `model/` first requests the route again, because the backend may have started it anyway. The error is discarded only if the session changed or if the reloaded route is already started.
 
 ## Inside a feature
 

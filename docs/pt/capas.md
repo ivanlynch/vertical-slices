@@ -1,5 +1,5 @@
 ---
-fuente: b19860ced03e3a70ddf9a1776edab54ba9cd9d87
+fuente: 50fbe7d87cc5099d5adb6d154991d484ef699e28
 ---
 # As camadas
 
@@ -20,7 +20,7 @@ Quem entrega toca em «Iniciar rota». É isto que acontece:
 7. **`ui/`** estava observando a rota, então se redesenha: o botão passa a dizer «Rota iniciada».
 8. **`composicion/flujos/`** também a observava e inicia o acompanhamento da localização. Nem `reparto` sabe que o acompanhamento existe, nem o acompanhamento sabe quem o iniciou.
 
-Se algo falha nos passos 2 a 5, o erro sobe até `ui/`, que mostra a mensagem dele e volta a ativar o botão. Nenhuma camada do meio o captura para escondê-lo, a não ser que a sessão tenha mudado enquanto se salvava: esse erro é descartado.
+Se algo falha nos passos 2 a 5, o erro sobe até `ui/`, que mostra a mensagem dele e volta a ativar o botão. Se o que falha é salvar, antes `model/` pede a rota novamente, porque o backend pode tê-la iniciado mesmo assim. O erro só é descartado se a sessão mudou ou se a rota recarregada já está iniciada.
 
 ## Dentro de uma feature
 

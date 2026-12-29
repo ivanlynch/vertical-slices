@@ -1,5 +1,5 @@
 ---
-fuente: df22a33f273a0e57adb3e13286af6458c9405a73
+fuente: bc0fc75249535d090329f0cc8d6beef20de7feef
 ---
 
 # Rules of the vertical slices architecture
@@ -85,7 +85,7 @@ A feature is split when its `model/` has subdomains that change separately and h
 
 ## Other languages
 
-In a project that isn't in JavaScript or TypeScript, the same rules apply. Each module's public API is what it declares public using the language's mechanism, instead of an `index.ts`.
+In a project that isn't in JavaScript or TypeScript, the same rules apply. Each module's public API is what it declares public using the language's mechanism, instead of an `index.ts`. If importing a file from a module first runs the file that represents its folder, that file is left empty and the public API goes in another one, for example `api`, which is the only thing imported from outside; otherwise, the rules test also loads the screen and its framework.
 
 If the language makes entire folders public and the API can't re-export a type from another folder, the contracts and the types of the public signatures go in `model/contrato/`, or in `ui/contrato/` if they use the UI framework. The module makes only those folders and the API folder public, so that the use cases and the rules stay private.
 

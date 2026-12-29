@@ -1,5 +1,5 @@
 ---
-fuente: df22a33f273a0e57adb3e13286af6458c9405a73
+fuente: bc0fc75249535d090329f0cc8d6beef20de7feef
 ---
 # Regras da arquitetura vertical slices
 
@@ -84,7 +84,7 @@ Uma feature é dividida quando o seu `model/` tem subdomínios que mudam separad
 
 ## Outras linguagens
 
-Em um projeto que não está em JavaScript nem TypeScript, valem as mesmas regras. A API pública de cada módulo é o que ele declara público com o mecanismo da linguagem, em vez de um `index.ts`.
+Em um projeto que não está em JavaScript nem TypeScript, valem as mesmas regras. A API pública de cada módulo é o que ele declara público com o mecanismo da linguagem, em vez de um `index.ts`. Se importar um arquivo de um módulo executa antes o arquivo que representa a sua pasta, esse arquivo fica vazio e a API pública vai em outro, por exemplo `api`, que é a única coisa que se importa de fora; caso contrário, o teste das regras carrega também a tela e o framework dela.
 
 Se a linguagem publica pastas inteiras e a API não pode reexportar um tipo de outra pasta, os contratos e os tipos das assinaturas públicas vão em `model/contrato/`, ou em `ui/contrato/` se usam o framework de interface. O módulo publica apenas essas pastas e a da API, para que os casos de uso e as regras continuem privados.
 

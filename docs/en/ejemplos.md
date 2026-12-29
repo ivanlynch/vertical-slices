@@ -1,5 +1,5 @@
 ---
-fuente: 4ab66d9b4cb02b210612b58c0f91c76f05cd9a99
+fuente: 8c1a0a1c619753855dfca1d45a0e9a148b97967a
 ---
 
 # Templates
@@ -110,6 +110,7 @@ export function observarRuta(alCambiar: (ruta: reglas.Ruta | null) => void): () 
 }
 
 let sesion = 0;
+let guardadas = 0; // actions the backend accepted
 export function vaciarReparto() {
   sesion++;
   store.escribir(null);
@@ -118,9 +119,12 @@ export function vaciarReparto() {
 export async function cargarRuta() {
   const antes = store.leer(); // still visible while waiting
   const pedidaEn = sesion;
+  const vistas = guardadas;
   try {
     const ruta = await obtenerRutaAsignada();
-    if (pedidaEn === sesion && store.leer() === antes) store.escribir(ruta); // if it changed during the wait, the response is stale
+    if (pedidaEn !== sesion) return;
+    if (guardadas === vistas && store.leer() === antes) store.escribir(ruta); // if it changed during the wait, the response is stale
+    else if (!store.leer()) return cargarRuta(); // with nothing loaded, it's requested again
   } catch (e) {
     if (pedidaEn === sesion) throw e; // the error from another session is discarded
   }
@@ -135,8 +139,10 @@ export async function iniciarRuta(deps: Pick<DependenciasReparto, 'ubicacionDisp
   await guardarInicio(ruta.id).catch((e) => {
     if (guardadaEn === sesion) throw e;
   });
+  if (guardadaEn !== sesion) return;
+  guardadas++; // counts even if the route isn't loaded
   const actual = store.leer();
-  if (guardadaEn === sesion && actual) store.escribir({ ...actual, ...cambio });
+  if (actual) store.escribir({ ...actual, ...cambio });
 }
 
 /** One-off query that the composition uses to fulfill another feature's contract. */

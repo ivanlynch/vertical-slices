@@ -161,6 +161,8 @@ Es la capa más fácil de arruinar, porque siempre parece un buen lugar para alg
 | Si el chat puede enviar | En ningún lado del chat | Es de `reparto`: el chat lo pide por contrato, no guarda una copia |
 | El token | `platform/red`, puesto por la composición | Lo necesitan todas las peticiones y ninguna feature |
 
+Si la aplicación se dibuja solo en el servidor, los datos del usuario y el token no viven en esos lugares, como explican las [reglas](./reglas#estado-errores-y-sesion).
+
 ## Señales de que algo está en la capa equivocada
 
 | Lo que notás | Qué pasó | Dónde va |

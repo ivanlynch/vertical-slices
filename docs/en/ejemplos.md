@@ -1,5 +1,5 @@
 ---
-fuente: 9b7519576ca3ad913abd29e735f27e84cd146c97
+fuente: f933edfbfdda10fe437dd1e9acfdbb1232073ba7
 ---
 
 # Templates
@@ -280,9 +280,10 @@ import { guardarMensaje } from '../data/mensajes';
 import type { DependenciasChat } from './dependencias';
 import { prepararMensaje } from './reglas';
 
-export async function enviarMensaje(deps: DependenciasChat, pedidoId: string, texto: string) {
+// the screen generates mensajeId and keeps it when retrying
+export async function enviarMensaje(deps: DependenciasChat, pedidoId: string, mensajeId: string, texto: string) {
   const mensaje = prepararMensaje(texto, await deps.pedidoAbierto(pedidoId));
-  await guardarMensaje(pedidoId, mensaje);
+  await guardarMensaje(pedidoId, mensajeId, mensaje);
 }
 ```
 

@@ -17,7 +17,7 @@ Quien reparte toca «Iniciar ruta». Esto es lo que pasa:
 7. **`ui/`** estaba observando la ruta, así que se redibuja: el botón pasa a decir «Ruta iniciada».
 8. **`composicion/flujos/`** también la observaba y arranca el seguimiento de la ubicación. Ni `reparto` sabe que existe el seguimiento, ni el seguimiento sabe quién lo arrancó.
 
-Si algo falla en los pasos 2 a 5, el error sube hasta `ui/`, que muestra su mensaje y vuelve a activar el botón. Ninguna capa del medio lo atrapa para esconderlo, salvo que la sesión haya cambiado mientras se guardaba: ese error se descarta.
+Si algo falla en los pasos 2 a 5, el error sube hasta `ui/`, que muestra su mensaje y vuelve a activar el botón. Si lo que falla es guardar, antes `model/` vuelve a pedir la ruta, porque el backend pudo haberla iniciado igual. El error se descarta solo si la sesión cambió o si la ruta recargada ya está iniciada.
 
 ## Dentro de una feature
 

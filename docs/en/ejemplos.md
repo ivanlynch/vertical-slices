@@ -1,5 +1,5 @@
 ---
-fuente: a30fa897b7642333e0440aabf40ee868d653561e
+fuente: 24bb7416a80db7c01df6e59fe5effa3c1612fa5e
 ---
 
 # Templates
@@ -124,7 +124,7 @@ export async function cargarRuta() {
     const ruta = await obtenerRutaAsignada();
     if (pedidaEn !== sesion) return;
     if (guardadas === vistas && store.leer() === antes) store.escribir(ruta); // if it changed during the wait, the response is stale
-    else if (!store.leer()) return cargarRuta(); // with nothing loaded, it's requested again
+    else return cargarRuta(); // and it's requested again
   } catch (e) {
     if (pedidaEn === sesion) throw e; // the error from another session is discarded
   }

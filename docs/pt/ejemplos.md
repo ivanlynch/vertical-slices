@@ -1,5 +1,5 @@
 ---
-fuente: a30fa897b7642333e0440aabf40ee868d653561e
+fuente: 24bb7416a80db7c01df6e59fe5effa3c1612fa5e
 ---
 # Modelos
 
@@ -123,7 +123,7 @@ export async function cargarRuta() {
     const ruta = await obtenerRutaAsignada();
     if (pedidaEn !== sesion) return;
     if (guardadas === vistas && store.leer() === antes) store.escribir(ruta); // se mudou durante a espera, a resposta é antiga
-    else if (!store.leer()) return cargarRuta(); // sem nada carregado, pede de novo
+    else return cargarRuta(); // e é pedida de novo
   } catch (e) {
     if (pedidaEn === sesion) throw e; // o erro de outra sessão é descartado
   }

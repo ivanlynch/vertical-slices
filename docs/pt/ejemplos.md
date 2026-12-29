@@ -1,5 +1,5 @@
 ---
-fuente: 0a6d6bf87f0a6c0dc172fd5f66d724376f0bf773
+fuente: 9b7519576ca3ad913abd29e735f27e84cd146c97
 ---
 # Modelos
 
@@ -110,23 +110,38 @@ export function observarRuta(alCambiar: (ruta: reglas.Ruta | null) => void): () 
 
 let sesion = 0;
 let guardadas = 0; // ações que o backend aceitou
+let enCamino: Promise<void> | null = null; // uma única carga por vez
+let otraVez = false; // alguém pediu para carregar enquanto se esperava
+
 export function vaciarReparto() {
   sesion++;
+  enCamino = null; // a sessão nova não espera esta carga
   store.escribir(null);
 }
 
-export async function cargarRuta() {
-  const antes = store.leer(); // enquanto se espera, continua visível
+export function cargarRuta(): Promise<void> {
+  otraVez = true;
+  return (enCamino ??= pedirRuta());
+}
+
+async function pedirRuta() {
   const pedidaEn = sesion;
-  const vistas = guardadas;
-  try {
-    const ruta = await obtenerRutaAsignada();
-    if (pedidaEn !== sesion) return;
-    if (guardadas === vistas && store.leer() === antes) store.escribir(ruta); // se mudou durante a espera, a resposta é antiga
-    else return cargarRuta(); // e é pedida de novo
-  } catch (e) {
-    if (pedidaEn === sesion) throw e; // o erro de outra sessão é descartado
+  while (otraVez) {
+    otraVez = false;
+    const vistas = guardadas;
+    try {
+      const ruta = await obtenerRutaAsignada(); // enquanto se espera, a anterior continua visível
+      if (pedidaEn !== sesion) return;
+      if (guardadas === vistas) store.escribir(ruta);
+      else otraVez = true; // a resposta é antiga
+    } catch (e) {
+      if (pedidaEn !== sesion) return; // o erro de outra sessão é descartado
+      if (otraVez) continue;
+      enCamino = null;
+      throw e;
+    }
   }
+  enCamino = null;
 }
 
 export async function iniciarRuta(deps: Pick<DependenciasReparto, 'ubicacionDisponible'>) {

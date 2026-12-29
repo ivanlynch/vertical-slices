@@ -1,5 +1,5 @@
 ---
-fuente: 0a6d6bf87f0a6c0dc172fd5f66d724376f0bf773
+fuente: 9b7519576ca3ad913abd29e735f27e84cd146c97
 ---
 
 # Templates
@@ -111,23 +111,38 @@ export function observarRuta(alCambiar: (ruta: reglas.Ruta | null) => void): () 
 
 let sesion = 0;
 let guardadas = 0; // actions the backend accepted
+let enCamino: Promise<void> | null = null; // only one load at a time
+let otraVez = false; // someone asked to load while it was being waited for
+
 export function vaciarReparto() {
   sesion++;
+  enCamino = null; // the new session doesn't wait for this load
   store.escribir(null);
 }
 
-export async function cargarRuta() {
-  const antes = store.leer(); // still visible while waiting
+export function cargarRuta(): Promise<void> {
+  otraVez = true;
+  return (enCamino ??= pedirRuta());
+}
+
+async function pedirRuta() {
   const pedidaEn = sesion;
-  const vistas = guardadas;
-  try {
-    const ruta = await obtenerRutaAsignada();
-    if (pedidaEn !== sesion) return;
-    if (guardadas === vistas && store.leer() === antes) store.escribir(ruta); // if it changed during the wait, the response is stale
-    else return cargarRuta(); // and it's requested again
-  } catch (e) {
-    if (pedidaEn === sesion) throw e; // the error from another session is discarded
+  while (otraVez) {
+    otraVez = false;
+    const vistas = guardadas;
+    try {
+      const ruta = await obtenerRutaAsignada(); // the previous one is still visible while waiting
+      if (pedidaEn !== sesion) return;
+      if (guardadas === vistas) store.escribir(ruta);
+      else otraVez = true; // the response is stale
+    } catch (e) {
+      if (pedidaEn !== sesion) return; // the error from another session is discarded
+      if (otraVez) continue;
+      enCamino = null;
+      throw e;
+    }
   }
+  enCamino = null;
 }
 
 export async function iniciarRuta(deps: Pick<DependenciasReparto, 'ubicacionDisponible'>) {

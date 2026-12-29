@@ -1,5 +1,5 @@
 ---
-fuente: fa96185c6d8fe33fdaddcb20de53ccd44c09e3a2
+fuente: 08d967b2fef0c3bc68125adc7ecb95c0b038fdfa
 ---
 
 # The layers
@@ -21,7 +21,7 @@ The courier taps “Start route”. This is what happens:
 7. **`ui/`** was observing the route, so it redraws: the button now says “Route started”.
 8. **`composicion/flujos/`** was also observing it and starts location tracking. `reparto` doesn't know that tracking exists, and tracking doesn't know who started it.
 
-If something fails in steps 2 to 5, the error travels up to `ui/`, which shows its message and enables the button again. No layer in between catches it to hide it.
+If something fails in steps 2 to 5, the error travels up to `ui/`, which shows its message and enables the button again. No layer in between catches it to hide it, unless the session changed while saving: that error is discarded.
 
 ## Inside a feature
 

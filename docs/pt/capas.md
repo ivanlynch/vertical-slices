@@ -1,5 +1,5 @@
 ---
-fuente: fa96185c6d8fe33fdaddcb20de53ccd44c09e3a2
+fuente: 08d967b2fef0c3bc68125adc7ecb95c0b038fdfa
 ---
 # As camadas
 
@@ -20,7 +20,7 @@ Quem entrega toca em «Iniciar rota». É isto que acontece:
 7. **`ui/`** estava observando a rota, então se redesenha: o botão passa a dizer «Rota iniciada».
 8. **`composicion/flujos/`** também a observava e inicia o acompanhamento da localização. Nem `reparto` sabe que o acompanhamento existe, nem o acompanhamento sabe quem o iniciou.
 
-Se algo falha nos passos 2 a 5, o erro sobe até `ui/`, que mostra a mensagem dele e volta a ativar o botão. Nenhuma camada do meio o captura para escondê-lo.
+Se algo falha nos passos 2 a 5, o erro sobe até `ui/`, que mostra a mensagem dele e volta a ativar o botão. Nenhuma camada do meio o captura para escondê-lo, a não ser que a sessão tenha mudado enquanto se salvava: esse erro é descartado.
 
 ## Dentro de uma feature
 

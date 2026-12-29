@@ -1,5 +1,5 @@
 ---
-fuente: 03894439c4b37c615802041b2f04e7fd38b3f5e3
+fuente: 4374f407722a23eee0e853947c1cc96269f5d277
 ---
 
 # Rules of the vertical slices architecture
@@ -73,7 +73,7 @@ Stores, repositories, DTOs, mappers, internal components, and use cases that nob
 
 **Errors.** Rules and use cases throw `Error` with a message for the user, and `ui/` displays it. `data/` translates technical errors before they reach `model/`. If the application has more than one language, `model/` and `data/` throw the `Error` with a key, such as `sinLugares`, instead of the text. `ui/` stores the key and translates it when rendering, with the project's internationalization mechanism, so that the message changes if the user changes language. `mostrarError`, in `app/`, does the same with the errors from flows and from the session.
 
-**Session.** The composition passes the token to `platform/red`. No other feature imports the session one in order to request data. Each feature with user data exports a command that empties its store, and the composition calls all those commands when the session ends. A load requested in a previous session is discarded: its response isn't saved. The stores and the `platform/red` token belong to a single user; that's why, if the application is also rendered on a server, the session isn't connected there and no user data is loaded. The server renders the loading state and the data is requested on the device, when the screen is shown.
+**Session.** The composition passes the token to `platform/red`. No other feature imports the session one in order to request data. Each feature with user data exports a command that empties its store, and the composition calls all those commands when the session ends. A load requested in a previous session is discarded: neither is its response saved nor its error shown. The stores and the `platform/red` token belong to a single user; that's why, if the application is also rendered on a server, the session isn't connected there and no user data is loaded. The server renders the loading state and the data is requested on the device, when the screen is shown.
 
 ## `shared/` without an owner
 

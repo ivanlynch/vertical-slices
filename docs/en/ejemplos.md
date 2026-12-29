@@ -1,5 +1,5 @@
 ---
-fuente: 08725f4136c1d31412d1f66f5dd812526788e24e
+fuente: 108360786232887fd35593a1e6fe8e2147c40ca4
 ---
 
 # Templates
@@ -118,8 +118,11 @@ export function vaciarReparto() {
 export async function cargarRuta() {
   const antes = store.leer(); // still visible while waiting
   const pedidaEn = sesion;
-  const ruta = await obtenerRutaAsignada();
-  if (pedidaEn === sesion && store.leer() === antes) store.escribir(ruta); // if it changed during the wait, the response is stale
+  const ruta = await obtenerRutaAsignada().catch((e) => {
+    if (pedidaEn === sesion) throw e; // the error from another session is discarded
+    return null;
+  });
+  if (ruta && pedidaEn === sesion && store.leer() === antes) store.escribir(ruta); // if it changed during the wait, the response is stale
 }
 
 export async function iniciarRuta(deps: Pick<DependenciasReparto, 'ubicacionDisponible'>) {
@@ -128,7 +131,9 @@ export async function iniciarRuta(deps: Pick<DependenciasReparto, 'ubicacionDisp
   if (!ruta) throw new Error('The route has not loaded yet');
   const cambio = reglas.iniciarRuta(ruta, ubicacionActiva); // validates before saving
   const guardadaEn = sesion;
-  await guardarInicio(ruta.id);
+  await guardarInicio(ruta.id).catch((e) => {
+    if (guardadaEn === sesion) throw e;
+  });
   const actual = store.leer();
   if (guardadaEn === sesion && actual) store.escribir({ ...actual, ...cambio });
 }

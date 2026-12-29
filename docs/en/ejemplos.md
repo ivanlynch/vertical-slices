@@ -1,5 +1,5 @@
 ---
-fuente: 859095d4ffe9b696155ea572a62ff543f5f94908
+fuente: 8b3e5d5fc4c5905e3b9d842ca1aa7fc6fdefd43f
 ---
 
 # Templates
@@ -118,11 +118,12 @@ export function vaciarReparto() {
 export async function cargarRuta() {
   const antes = store.leer(); // still visible while waiting
   const pedidaEn = sesion;
-  const ruta = await obtenerRutaAsignada().catch((e) => {
+  try {
+    const ruta = await obtenerRutaAsignada();
+    if (pedidaEn === sesion && store.leer() === antes) store.escribir(ruta); // if it changed during the wait, the response is stale
+  } catch (e) {
     if (pedidaEn === sesion) throw e; // the error from another session is discarded
-    return null;
-  });
-  if (ruta && pedidaEn === sesion && store.leer() === antes) store.escribir(ruta); // if it changed during the wait, the response is stale
+  }
 }
 
 export async function iniciarRuta(deps: Pick<DependenciasReparto, 'ubicacionDisponible'>) {

@@ -305,7 +305,7 @@ export { dependenciasChat, dependenciasReparto } from './dependencias';
 export { conectarSesion } from './sesion';
 ```
 
-`app/` llama a `conectarSesion(mostrarError)` una sola vez al arrancar, donde `mostrarError` es la función que muestra el error al usuario, y espera a que termine la lectura de la sesión guardada antes de mostrar una pantalla que carga datos del usuario; mientras tanto muestra el estado de carga.
+`app/` llama a `conectarSesion(mostrarError)` una sola vez al arrancar, donde `mostrarError` es la función que muestra el error al usuario, y espera a que termine la lectura de la sesión guardada antes de mostrar una pantalla que carga datos del usuario; mientras tanto muestra el estado de carga. Para elegir la pantalla, empieza a observar la sesión con `observarToken` después de llamar a `conectarSesion` y de que termine esa lectura: así `platform/red` ya tiene el token cuando la pantalla pide sus datos.
 
 ## Flujo entre features
 

@@ -139,6 +139,7 @@ const permitidos = [
   ['features/a/data/x.js', "/** @typedef {import('../model/reglas.js').Pedido} Pedido */"],
   ['features/a/data/x.js', "/** @import { Pedido } from '../model/reglas.js' */"],
   ['composicion/x.ts', "import { irA } from '$app/navegacion';"],
+  ['features/a/ui/x.ts', "import logo from '/logo.svg';\nimport obra from '@/assets/obra.svg?url';"],
 ];
 for (const [archivo, codigo, script] of permitidos)
   test(`permite los imports normales de ${archivo}`, () => {
@@ -211,6 +212,26 @@ test('falla si el alias repite la carpeta verificada', () => {
       assert.equal(status, 1);
       assert.match(stderr, new RegExp(`a/index\\.ts → @/${carpeta}/features/b/model/store: .*apuntar a ${carpeta}; importá sin repetir`));
       assert.equal(stdout, '');
+    }
+  } finally {
+    rmSync(raiz, { recursive: true });
+  }
+});
+
+test('una ruta absoluta no saltea las fronteras', () => {
+  const raiz = mkdtempSync(join(tmpdir(), 'fronteras-'));
+  try {
+    for (const [i, [archivo, ruta]] of [
+      ['features/a/ui/x.ts', '/src/features/b/index.ts'],
+      ['features/a/ui/x.ts', '/src/features/b/ui/foto.svg'],
+      ['features/a/model/reglas.ts', '/logo.svg'],
+    ].entries()) {
+      const base = join(raiz, `${i}`, 'src');
+      mkdirSync(dirname(join(base, archivo)), { recursive: true });
+      writeFileSync(join(base, archivo), `import x from '${ruta}';`);
+      const { status, stderr } = correr(base);
+      assert.equal(status, 1);
+      assert.ok(stderr.includes(`→ ${ruta}: `), stderr);
     }
   } finally {
     rmSync(raiz, { recursive: true });

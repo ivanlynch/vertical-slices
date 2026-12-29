@@ -12,7 +12,7 @@ const PERMITIDOS = []; // demás paquetes externos para features y shared
 // Con otro alias: un prefijo seguido de una carpeta de la estructura y algo dentro. '@acme/shared' sigue siendo un paquete.
 // '$app/' queda afuera: puede nombrar módulos propios de un framework, no la carpeta app/.
 const OTRO_ALIAS = /^(?:[^./][^/]*\/|[@~#]|\$(?!app\/))(features|platform|shared|composicion|app)\/./;
-const NO_ES_CODIGO = /\.(css|scss|sass|less|styl|json|md|svg|png|jpe?g|gif|webp|avif|ico|woff2?|ttf|otf|mp3|mp4|wav|ogg|webm)$/i;
+const NO_ES_CODIGO = /\.(css|scss|sass|less|styl|json|md|svg|png|jpe?g|gif|webp|avif|ico|woff2?|ttf|otf|mp3|mp4|wav|ogg|webm)(\?.*)?$/i;
 const src = resolve(process.argv[2] ?? 'src');
 if (!existsSync(src)) {
   console.error(`${src}: la carpeta a verificar no existe`);
@@ -86,9 +86,11 @@ for (const archivo of archivos(src)) {
     if (!especificador.startsWith(ALIAS) && !especificador.startsWith('.')) {
       const en = (lista) => lista.some((p) => especificador === p || especificador.startsWith(`${p}/`));
       const esUi = capaOrigen === 'ui' || origen.modulo === 'shared/ui';
+      // Un archivo de la carpeta pública no es un paquete. Lo que empieza con la carpeta verificada sí se controla.
+      const esPublico = especificador.startsWith('/') && NO_ES_CODIGO.test(especificador) && !especificador.startsWith(`/${carpeta}/`);
       if (OTRO_ALIAS.test(especificador)) error(`usá el alias ${ALIAS} o corregilo en el script`);
       else if (esReglas) error('reglas solo importa de su propio model');
-      else if (/^(features|shared)\//.test(origen.modulo) && !en(PERMITIDOS) && !(esUi && en(FRAMEWORK_UI)))
+      else if (!esPublico && /^(features|shared)\//.test(origen.modulo) && !en(PERMITIDOS) && !(esUi && en(FRAMEWORK_UI)))
         error(
           en(FRAMEWORK_UI)
             ? 'el framework de interfaz solo se importa en ui/ y shared/ui'

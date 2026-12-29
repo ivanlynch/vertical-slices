@@ -107,23 +107,38 @@ export function observarRuta(alCambiar: (ruta: reglas.Ruta | null) => void): () 
 
 let sesion = 0;
 let guardadas = 0; // acciones que el backend aceptó
+let enCamino: Promise<void> | null = null; // una sola carga a la vez
+let otraVez = false; // alguien pidió cargar mientras se esperaba
+
 export function vaciarReparto() {
   sesion++;
+  enCamino = null; // la sesión nueva no espera esta carga
   store.escribir(null);
 }
 
-export async function cargarRuta() {
-  const antes = store.leer(); // mientras se espera, se sigue viendo
+export function cargarRuta(): Promise<void> {
+  otraVez = true;
+  return (enCamino ??= pedirRuta());
+}
+
+async function pedirRuta() {
   const pedidaEn = sesion;
-  const vistas = guardadas;
-  try {
-    const ruta = await obtenerRutaAsignada();
-    if (pedidaEn !== sesion) return;
-    if (guardadas === vistas && store.leer() === antes) store.escribir(ruta); // si cambió durante la espera, la respuesta es vieja
-    else return cargarRuta(); // y se vuelve a pedir
-  } catch (e) {
-    if (pedidaEn === sesion) throw e; // el error de otra sesión se descarta
+  while (otraVez) {
+    otraVez = false;
+    const vistas = guardadas;
+    try {
+      const ruta = await obtenerRutaAsignada(); // mientras se espera, se sigue viendo la anterior
+      if (pedidaEn !== sesion) return;
+      if (guardadas === vistas) store.escribir(ruta);
+      else otraVez = true; // la respuesta es vieja
+    } catch (e) {
+      if (pedidaEn !== sesion) return; // el error de otra sesión se descarta
+      if (otraVez) continue;
+      enCamino = null;
+      throw e;
+    }
   }
+  enCamino = null;
 }
 
 export async function iniciarRuta(deps: Pick<DependenciasReparto, 'ubicacionDisponible'>) {

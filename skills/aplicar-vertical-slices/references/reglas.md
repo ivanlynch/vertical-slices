@@ -81,7 +81,7 @@ Una feature se divide cuando su `model/` tiene subdominios que cambian por separ
 
 ## Otros lenguajes
 
-En un proyecto que no está en JavaScript ni TypeScript valen las mismas reglas. La API pública de cada módulo es lo que declara público con el mecanismo del lenguaje, en vez de un `index.ts`.
+En un proyecto que no está en JavaScript ni TypeScript valen las mismas reglas. La API pública de cada módulo es lo que declara público con el mecanismo del lenguaje, en vez de un `index.ts`. Si importar un archivo de un módulo ejecuta antes el archivo que representa a su carpeta, ese archivo queda vacío y la API pública va en otro, por ejemplo `api`, que es lo único que se importa desde afuera; si no, el test de las reglas carga también la pantalla y su framework.
 
 Si el lenguaje publica carpetas enteras y la API no puede reexportar un tipo de otra carpeta, los contratos y los tipos de las firmas públicas van en `model/contrato/`, o en `ui/contrato/` si usan el framework de interfaz. El módulo publica solo esas carpetas y la de la API, para que los casos de uso y las reglas sigan siendo privados.
 

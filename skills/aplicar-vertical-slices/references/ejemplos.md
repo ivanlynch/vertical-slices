@@ -106,6 +106,7 @@ export function observarRuta(alCambiar: (ruta: reglas.Ruta | null) => void): () 
 }
 
 let sesion = 0;
+let guardadas = 0; // acciones que el backend aceptó
 export function vaciarReparto() {
   sesion++;
   store.escribir(null);
@@ -114,9 +115,12 @@ export function vaciarReparto() {
 export async function cargarRuta() {
   const antes = store.leer(); // mientras se espera, se sigue viendo
   const pedidaEn = sesion;
+  const vistas = guardadas;
   try {
     const ruta = await obtenerRutaAsignada();
-    if (pedidaEn === sesion && store.leer() === antes) store.escribir(ruta); // si cambió durante la espera, la respuesta es vieja
+    if (pedidaEn !== sesion) return;
+    if (guardadas === vistas && store.leer() === antes) store.escribir(ruta); // si cambió durante la espera, la respuesta es vieja
+    else if (!store.leer()) return cargarRuta(); // sin nada cargado, se vuelve a pedir
   } catch (e) {
     if (pedidaEn === sesion) throw e; // el error de otra sesión se descarta
   }
@@ -131,8 +135,10 @@ export async function iniciarRuta(deps: Pick<DependenciasReparto, 'ubicacionDisp
   await guardarInicio(ruta.id).catch((e) => {
     if (guardadaEn === sesion) throw e;
   });
+  if (guardadaEn !== sesion) return;
+  guardadas++; // cuenta aunque la ruta no esté cargada
   const actual = store.leer();
-  if (guardadaEn === sesion && actual) store.escribir({ ...actual, ...cambio });
+  if (actual) store.escribir({ ...actual, ...cambio });
 }
 
 /** Consulta puntual que la composición usa para cumplir el contrato de otra feature. */

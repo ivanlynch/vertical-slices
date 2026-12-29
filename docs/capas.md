@@ -110,7 +110,7 @@ También inicia, una sola vez, lo que vive más que una pantalla: la sesión y l
 
 ### `composicion/`: el único que conoce a todos
 
-Tiene tres trabajos. **Cumple contratos**: el chat pide `pedidoAbierto(pedidoId)` y la composición le da la función de `reparto`. **Coordina flujos**: cuando la ruta se activa, arranca el seguimiento. **Reparte la sesión**: le pasa el token a la red, carga al entrar lo que observan los flujos y le pide a cada feature que se vacíe cuando el usuario sale.
+Tiene tres trabajos. **Cumple contratos**: el chat pide `pedidoAbierto(pedidoId)` y la composición le da la función de `reparto`. **Coordina flujos**: cuando la ruta se activa, arranca el seguimiento. **Reparte la sesión**: le pasa el token a la red, carga al entrar lo que observan los flujos y le pide a cada feature que se vacíe cuando la sesión termina.
 
 Acá se decide quién habla con quién, nunca qué está permitido:
 

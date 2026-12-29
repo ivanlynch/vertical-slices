@@ -282,11 +282,13 @@ export const dependenciasChat: DependenciasChat = {
 
 ```ts
 // composicion/sesion.ts — observarToken, de la feature sesion, avisa el token actual y cada cambio, con null al salir
+// cerrarSesion, también de sesion, avisa null antes de esperar nada: si primero borrara lo guardado o le hablara al servidor, el error de la carga rechazada alcanzaría a mostrarse
 import { cargarRuta, vaciarReparto } from '@/features/reparto';
-import { observarToken } from '@/features/sesion';
-import { usarToken } from '@/platform/red';
+import { cerrarSesion, observarToken } from '@/features/sesion';
+import { alRechazarToken, usarToken } from '@/platform/red';
 
 export function conectarSesion(alFallar: (e: Error) => void): () => void {
+  alRechazarToken(() => void Promise.resolve(cerrarSesion()).catch(alFallar));
   return observarToken((token) => {
     usarToken(token);
     if (token) cargarRuta().catch(alFallar);
@@ -361,6 +363,9 @@ let token: string | null = null;
 
 export const usarToken = (nuevo: string | null) => { token = nuevo; };
 
+let avisarRechazo = () => {};
+export const alRechazarToken = (avisar: () => void) => { avisarRechazo = avisar; };
+
 export class ErrorDeRed extends Error {
   estado: number;
   constructor(estado: number) {
@@ -371,8 +376,10 @@ export class ErrorDeRed extends Error {
 
 export async function pedir<T>(metodo: 'GET' | 'POST', ruta: string, cuerpo?: unknown): Promise<T> {
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-  if (token) headers.Authorization = `Bearer ${token}`;
+  const enviado = token;
+  if (enviado) headers.Authorization = `Bearer ${enviado}`;
   const respuesta = await fetch(SERVIDOR + ruta, { method: metodo, headers, body: JSON.stringify(cuerpo) });
+  if (respuesta.status === 401 && enviado && enviado === token) avisarRechazo();
   if (!respuesta.ok) throw new ErrorDeRed(respuesta.status);
   return respuesta.status === 204 ? (undefined as T) : respuesta.json();
 }

@@ -1,5 +1,5 @@
 ---
-fuente: 57949c434ad771c8c75e537c13d89c9d82e20bd5
+fuente: f933edfbfdda10fe437dd1e9acfdbb1232073ba7
 ---
 
 # Templates
@@ -110,16 +110,39 @@ export function observarRuta(alCambiar: (ruta: reglas.Ruta | null) => void): () 
 }
 
 let sesion = 0;
+let guardadas = 0; // actions the backend accepted
+let enCamino: Promise<void> | null = null; // only one load at a time
+let otraVez = false; // someone asked to load while it was being waited for
+
 export function vaciarReparto() {
   sesion++;
+  enCamino = null; // the new session doesn't wait for this load
   store.escribir(null);
 }
 
-export async function cargarRuta() {
-  const antes = store.leer(); // still visible while waiting
+export function cargarRuta(): Promise<void> {
+  otraVez = true;
+  return (enCamino ??= pedirRuta());
+}
+
+async function pedirRuta() {
   const pedidaEn = sesion;
-  const ruta = await obtenerRutaAsignada();
-  if (pedidaEn === sesion && store.leer() === antes) store.escribir(ruta); // if it changed during the wait, the response is stale
+  while (otraVez) {
+    otraVez = false;
+    const vistas = guardadas;
+    try {
+      const ruta = await obtenerRutaAsignada(); // the previous one is still visible while waiting
+      if (pedidaEn !== sesion) return;
+      if (guardadas === vistas) store.escribir(ruta);
+      else otraVez = true; // the response is stale
+    } catch (e) {
+      if (pedidaEn !== sesion) return; // the error from another session is discarded
+      if (otraVez) continue;
+      enCamino = null;
+      throw e;
+    }
+  }
+  enCamino = null;
 }
 
 export async function iniciarRuta(deps: Pick<DependenciasReparto, 'ubicacionDisponible'>) {
@@ -128,9 +151,18 @@ export async function iniciarRuta(deps: Pick<DependenciasReparto, 'ubicacionDisp
   if (!ruta) throw new Error('The route has not loaded yet');
   const cambio = reglas.iniciarRuta(ruta, ubicacionActiva); // validates before saving
   const guardadaEn = sesion;
-  await guardarInicio(ruta.id);
+  try {
+    await guardarInicio(ruta.id);
+  } catch (e) {
+    if (guardadaEn !== sesion) return;
+    await cargarRuta().catch(() => {}); // the backend may have saved it anyway
+    if (guardadaEn !== sesion || store.leer()?.activa) return;
+    throw e;
+  }
+  if (guardadaEn !== sesion) return;
+  guardadas++; // counts even if the route isn't loaded
   const actual = store.leer();
-  if (guardadaEn === sesion && actual) store.escribir({ ...actual, ...cambio });
+  if (actual) store.escribir({ ...actual, ...cambio });
 }
 
 /** One-off query that the composition uses to fulfill another feature's contract. */
@@ -149,6 +181,7 @@ export function observarContextoRuta(alCambiar: (contexto: ContextoRuta) => void
 ```ts
 // features/reparto/ui/ListaPedidos.ts — draws with the browser's functions, no framework
 import type { DependenciasReparto } from '../model/dependencias';
+import type { Ruta } from '../model/reglas';
 import { cargarRuta, iniciarRuta, observarRuta } from '../model/reparto';
 
 type Deps = Pick<DependenciasReparto, 'abrirPedido' | 'ubicacionDisponible'>;
@@ -160,12 +193,17 @@ export function ListaPedidos(raiz: HTMLElement, deps: Deps): () => void {
   const aviso = document.createElement('p');
   aviso.setAttribute('role', 'status');
   raiz.replaceChildren(lista, iniciar, aviso);
-  const mostrarError = (e: Error) => { aviso.textContent = e.message; };
 
-  const dejarDeObservar = observarRuta((ruta) => {
-    aviso.textContent = ruta ? '' : 'Loading the route…';
+  let ruta: Ruta | null = null;
+  let guardando = false;
+  let errorAlCargar = '';
+  let errorAlIniciar = '';
+
+  // Everything is computed together: a store update doesn't overwrite what the screen knows.
+  function dibujar() {
+    aviso.textContent = errorAlIniciar || errorAlCargar || (ruta ? '' : 'Loading the route…');
     iniciar.textContent = ruta?.activa ? 'Route started' : 'Start route';
-    iniciar.disabled = !ruta || ruta.activa;
+    iniciar.disabled = guardando || !ruta || ruta.activa;
     lista.replaceChildren(...(ruta?.pedidos ?? []).map((pedido) => {
       const item = document.createElement('li');
       const abrir = document.createElement('button');
@@ -174,16 +212,29 @@ export function ListaPedidos(raiz: HTMLElement, deps: Deps): () => void {
       item.append(abrir);
       return item;
     }));
+  }
+
+  const dejarDeObservar = observarRuta((nueva) => {
+    ruta = nueva;
+    errorAlCargar = '';
+    dibujar();
   });
 
   iniciar.onclick = () => {
-    iniciar.disabled = true; // prevents a second tap from saving it twice
-    iniciarRuta(deps).catch((e) => {
-      mostrarError(e);
-      iniciar.disabled = false;
-    });
+    guardando = true; // prevents a second tap from saving it twice
+    errorAlIniciar = '';
+    dibujar();
+    iniciarRuta(deps)
+      .catch((e: Error) => { errorAlIniciar = e.message; })
+      .finally(() => {
+        guardando = false;
+        dibujar();
+      });
   };
-  cargarRuta().catch(mostrarError);
+  cargarRuta().catch((e: Error) => {
+    errorAlCargar = e.message;
+    dibujar();
+  });
 
   return () => {
     dejarDeObservar();
@@ -192,7 +243,7 @@ export function ListaPedidos(raiz: HTMLElement, deps: Deps): () => void {
 }
 ```
 
-With a framework, only the way it draws changes. Everything else is the same: it receives through `deps` the part of the contract it uses; when shown, it observes the route and loads it; when closed, it stops observing; and if something fails, it shows the error message. It has no rules, doesn't import `data/`, doesn't write to the store, and knows no routes.
+With a framework, only the way it draws changes. Everything else is the same: it receives through `deps` the part of the contract it uses; when shown, it observes the route and loads it; when closed, it stops observing and, if an action was still waiting, the action finishes anyway, but the screen no longer navigates; and if something fails, it shows the error message. It has no rules, doesn't import `data/`, doesn't write to the store, and knows no routes. A store update doesn't re-enable an action in progress or clear its error. If a screen stays alive when another one covers it or when switching tabs, returning to it counts as being shown, so it loads the data again, and while it's covered it doesn't navigate, just as if it were closed. It finds this out from the visibility notification of whatever the project uses to navigate; if that notification comes from the package that navigates, the route passes it to the screen.
 
 ## Public API
 
@@ -229,9 +280,10 @@ import { guardarMensaje } from '../data/mensajes';
 import type { DependenciasChat } from './dependencias';
 import { prepararMensaje } from './reglas';
 
-export async function enviarMensaje(deps: DependenciasChat, pedidoId: string, texto: string) {
+// the screen generates mensajeId and keeps it when retrying
+export async function enviarMensaje(deps: DependenciasChat, pedidoId: string, mensajeId: string, texto: string) {
   const mensaje = prepararMensaje(texto, await deps.pedidoAbierto(pedidoId));
-  await guardarMensaje(pedidoId, mensaje);
+  await guardarMensaje(pedidoId, mensajeId, mensaje);
 }
 ```
 
@@ -262,11 +314,13 @@ export const dependenciasChat: DependenciasChat = {
 
 ```ts
 // composicion/sesion.ts — observarToken, from the sesion feature, reports the current token and every change, with null on sign-out
+// cerrarSesion, also from sesion, reports null before waiting for anything: if it first deleted what is stored or talked to the server, the rejected load's error would have time to be shown
 import { cargarRuta, vaciarReparto } from '@/features/reparto';
-import { observarToken } from '@/features/sesion';
-import { usarToken } from '@/platform/red';
+import { cerrarSesion, observarToken } from '@/features/sesion';
+import { alRechazarToken, usarToken } from '@/platform/red';
 
 export function conectarSesion(alFallar: (e: Error) => void): () => void {
+  alRechazarToken(() => void Promise.resolve(cerrarSesion()).catch(alFallar));
   return observarToken((token) => {
     usarToken(token);
     if (token) cargarRuta().catch(alFallar);
@@ -282,7 +336,7 @@ export { dependenciasChat, dependenciasReparto } from './dependencias';
 export { conectarSesion } from './sesion';
 ```
 
-`app/` calls `conectarSesion(mostrarError)` only once at startup, where `mostrarError` is the function that shows the error to the user, and waits for the read of the saved session to finish before showing a screen that loads user data; meanwhile it shows the loading state.
+`app/` calls `conectarSesion(mostrarError)` only once at startup, where `mostrarError` is the function that shows the error to the user, and waits for the read of the saved session to finish before showing a screen that loads user data; meanwhile it shows the loading state. To choose the screen, it starts observing the session with `observarToken` after calling `conectarSesion` and after that read finishes: that way `platform/red` already has the token when the screen requests its data.
 
 ## Flow between features
 
@@ -341,6 +395,9 @@ let token: string | null = null;
 
 export const usarToken = (nuevo: string | null) => { token = nuevo; };
 
+let avisarRechazo = () => {};
+export const alRechazarToken = (avisar: () => void) => { avisarRechazo = avisar; };
+
 export class ErrorDeRed extends Error {
   estado: number;
   constructor(estado: number) {
@@ -351,8 +408,10 @@ export class ErrorDeRed extends Error {
 
 export async function pedir<T>(metodo: 'GET' | 'POST', ruta: string, cuerpo?: unknown): Promise<T> {
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-  if (token) headers.Authorization = `Bearer ${token}`;
+  const enviado = token;
+  if (enviado) headers.Authorization = `Bearer ${enviado}`;
   const respuesta = await fetch(SERVIDOR + ruta, { method: metodo, headers, body: JSON.stringify(cuerpo) });
+  if (respuesta.status === 401 && enviado && enviado === token) avisarRechazo();
   if (!respuesta.ok) throw new ErrorDeRed(respuesta.status);
   return respuesta.status === 204 ? (undefined as T) : respuesta.json();
 }

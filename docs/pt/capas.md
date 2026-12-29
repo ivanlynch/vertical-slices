@@ -1,5 +1,5 @@
 ---
-fuente: 14e39ed3fbdd91edc0227aa6a28c27e8407c1df6
+fuente: 50fbe7d87cc5099d5adb6d154991d484ef699e28
 ---
 # As camadas
 
@@ -20,7 +20,7 @@ Quem entrega toca em «Iniciar rota». É isto que acontece:
 7. **`ui/`** estava observando a rota, então se redesenha: o botão passa a dizer «Rota iniciada».
 8. **`composicion/flujos/`** também a observava e inicia o acompanhamento da localização. Nem `reparto` sabe que o acompanhamento existe, nem o acompanhamento sabe quem o iniciou.
 
-Se algo falha nos passos 2 a 5, o erro sobe até `ui/`, que mostra a mensagem dele e volta a ativar o botão. Nenhuma camada do meio o captura para escondê-lo.
+Se algo falha nos passos 2 a 5, o erro sobe até `ui/`, que mostra a mensagem dele e volta a ativar o botão. Se o que falha é salvar, antes `model/` pede a rota novamente, porque o backend pode tê-la iniciado mesmo assim. O erro só é descartado se a sessão mudou ou se a rota recarregada já está iniciada.
 
 ## Dentro de uma feature
 
@@ -46,11 +46,15 @@ No dia em que houver outro lugar de onde iniciar a rota, a regra é copiada ou e
 ```ts
 // ✓ features/reparto/ui/ListaPedidos.ts
 iniciar.onclick = () => {
-  iniciar.disabled = true;
-  iniciarRuta(deps).catch((e) => {
-    mostrarError(e);
-    iniciar.disabled = false;
-  });
+  guardando = true; // evita que um segundo toque salve duas vezes
+  errorAlIniciar = '';
+  dibujar();
+  iniciarRuta(deps)
+    .catch((e: Error) => { errorAlIniciar = e.message; })
+    .finally(() => {
+      guardando = false;
+      dibujar();
+    });
 };
 ```
 
@@ -109,7 +113,7 @@ Também inicia, uma única vez, o que vive mais que uma tela: a sessão e os flu
 
 ### `composicion/`: o único que conhece todos
 
-Tem três trabalhos. **Cumpre contratos**: o chat pede `pedidoAbierto(pedidoId)` e a composição lhe dá a função de `reparto`. **Coordena fluxos**: quando a rota é ativada, inicia o acompanhamento. **Distribui a sessão**: passa o token para a rede, carrega na entrada o que os fluxos observam e pede a cada feature que se esvazie quando o usuário sai.
+Tem três trabalhos. **Cumpre contratos**: o chat pede `pedidoAbierto(pedidoId)` e a composição lhe dá a função de `reparto`. **Coordena fluxos**: quando a rota é ativada, inicia o acompanhamento. **Distribui a sessão**: passa o token para a rede, carrega na entrada o que os fluxos observam e pede a cada feature que se esvazie quando a sessão termina.
 
 Aqui se decide quem fala com quem, nunca o que é permitido:
 

@@ -1,5 +1,5 @@
 ---
-fuente: 14e39ed3fbdd91edc0227aa6a28c27e8407c1df6
+fuente: 50fbe7d87cc5099d5adb6d154991d484ef699e28
 ---
 
 # The layers
@@ -21,7 +21,7 @@ The courier taps “Start route”. This is what happens:
 7. **`ui/`** was observing the route, so it redraws: the button now says “Route started”.
 8. **`composicion/flujos/`** was also observing it and starts location tracking. `reparto` doesn't know that tracking exists, and tracking doesn't know who started it.
 
-If something fails in steps 2 to 5, the error travels up to `ui/`, which shows its message and enables the button again. No layer in between catches it to hide it.
+If something fails in steps 2 to 5, the error travels up to `ui/`, which shows its message and enables the button again. If what fails is saving, `model/` first requests the route again, because the backend may have started it anyway. The error is discarded only if the session changed or if the reloaded route is already started.
 
 ## Inside a feature
 
@@ -47,11 +47,15 @@ The day there's another place to start the route from, the rule gets copied or f
 ```ts
 // ✓ features/reparto/ui/ListaPedidos.ts
 iniciar.onclick = () => {
-  iniciar.disabled = true;
-  iniciarRuta(deps).catch((e) => {
-    mostrarError(e);
-    iniciar.disabled = false;
-  });
+  guardando = true; // prevents a second tap from saving it twice
+  errorAlIniciar = '';
+  dibujar();
+  iniciarRuta(deps)
+    .catch((e: Error) => { errorAlIniciar = e.message; })
+    .finally(() => {
+      guardando = false;
+      dibujar();
+    });
 };
 ```
 
@@ -110,7 +114,7 @@ It also starts, only once, whatever lives longer than a screen: the session and 
 
 ### `composicion/`: the only one that knows everyone
 
-It has three jobs. **It fulfills contracts**: the chat asks for `pedidoAbierto(pedidoId)` and the composition gives it `reparto`'s function. **It coordinates flows**: when the route becomes active, it starts tracking. **It distributes the session**: it passes the token to the network, loads on sign-in what the flows observe, and asks each feature to clear itself when the user signs out.
+It has three jobs. **It fulfills contracts**: the chat asks for `pedidoAbierto(pedidoId)` and the composition gives it `reparto`'s function. **It coordinates flows**: when the route becomes active, it starts tracking. **It distributes the session**: it passes the token to the network, loads on sign-in what the flows observe, and asks each feature to clear itself when the session ends.
 
 This is where it's decided who talks to whom, never what is allowed:
 

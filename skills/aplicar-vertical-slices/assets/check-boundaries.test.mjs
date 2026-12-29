@@ -34,9 +34,14 @@ function verificar(archivo, codigo, { conFeature = true, script = SCRIPT } = {})
 const listaComentada = (comentario) => `export {\n${Array.from({ length: 30 }, (_, i) => `  n${i}, ${comentario}`).join('\n')}\n};`;
 
 const prohibidos = [
+  ['features/a/ui/x.tsx', "import { Vista } from '@/platform/camara';", /ui no importa platform/],
+  ['features/a/ui/x.tsx', "import type { Foto } from '@/platform/camara';", /ui no importa platform/],
   ['features/a/ui/x.tsx', "import type { B } from '@/features/b';", /features no puede depender/],
   ['features/a/ui/x.tsx', "const b = require('@/features/b');", /features no puede depender/],
   ['features/a/ui/x.tsx', "const b = import('@/features/b');", /features no puede depender/],
+  ['features/a/ui/x.tsx', "import { niñosPresentes } from '@/features/b';", /features no puede depender de features\/b/],
+  ['features/a/ui/x.tsx', "import { nin\u0303osPresentes } from '@/features/b';", /features no puede depender de features\/b/],
+  ['features/a/ui/x.tsx', "export { cargarJornada, sesión } from '@/features/b';", /features no puede depender de features\/b/],
   ['features/a/ui/x.jsx', "import { api } from '../data/api';", /ui no importa data/],
   ['features/a/ui/x.tsx', "import { navegador } from 'marco-navegacion';", /envolvelo en platform/],
   ['features/a/ui/x.tsx', "import { Y } from '..';", /por su index/],
@@ -83,6 +88,10 @@ const prohibidos = [
   ['features/a/model/x.js', "/** @typedef {import('@/features/b').B} B */", /features no puede depender/],
   ['app/rutas.ts', "import(/* nombre b */ '@/features/b/ui/B')", /import profundo, usá la API pública de features\/b/],
   ['features/a/ui/X.ts', "import(/* nombre b */ '@/features/b')", /features no puede depender de features\/b/],
+  ['composicion/x.ts', "import { x } from '$features/recepcion/model/recepcion';", /composicion\/x\.ts → \$features\/recepcion\/model\/recepcion: usá el alias @\/ o corregilo en el script/],
+  ['composicion/x.ts', "import { x } from '$platform/camara';", /composicion\/x\.ts → \$platform\/camara: usá el alias @\/ o corregilo en el script/],
+  ['composicion/x.ts', "import { x } from '$shared/ui';", /composicion\/x\.ts → \$shared\/ui: usá el alias @\/ o corregilo en el script/],
+  ['composicion/x.ts', "import { x } from '$composicion/sesion';", /composicion\/x\.ts → \$composicion\/sesion: usá el alias @\/ o corregilo en el script/],
 ];
 for (const [archivo, codigo, motivo] of prohibidos)
   test(`prohíbe en ${archivo}: ${codigo}`, () => {
@@ -92,6 +101,7 @@ for (const [archivo, codigo, motivo] of prohibidos)
   });
 
 const permitidos = [
+  ['composicion/x.ts', "import { Vista } from '@/platform/camara';"],
   ['features/a/index.ts', "export { X } from './ui/X';\nexport { leer } from './model/x';"],
   ['features/a/ui/x.tsx', "import { Vista } from 'marco';\nimport { Boton } from '@/shared/ui';\nimport { caso } from '../model/caso';", CON_LISTAS],
   ['features/a/model/x.ts', "import { crearStore } from '@/shared/estado';\nimport { api } from '../data/api';"],
@@ -131,6 +141,8 @@ const permitidos = [
   ['features/a/data/x.js', "/** @returns {Promise<import('../model/reglas.js').Pedido[]>} */"],
   ['features/a/data/x.js', "/** @typedef {import('../model/reglas.js').Pedido} Pedido */"],
   ['features/a/data/x.js', "/** @import { Pedido } from '../model/reglas.js' */"],
+  ['composicion/x.ts', "import { irA } from '$app/navegacion';"],
+  ['features/a/ui/x.ts', "import logo from '/logo.svg';\nimport obra from '@/assets/obra.svg?url';"],
 ];
 for (const [archivo, codigo, script] of permitidos)
   test(`permite los imports normales de ${archivo}`, () => {
@@ -203,6 +215,26 @@ test('falla si el alias repite la carpeta verificada', () => {
       assert.equal(status, 1);
       assert.match(stderr, new RegExp(`a/index\\.ts → @/${carpeta}/features/b/model/store: .*apuntar a ${carpeta}; importá sin repetir`));
       assert.equal(stdout, '');
+    }
+  } finally {
+    rmSync(raiz, { recursive: true });
+  }
+});
+
+test('una ruta absoluta no saltea las fronteras', () => {
+  const raiz = mkdtempSync(join(tmpdir(), 'fronteras-'));
+  try {
+    for (const [i, [archivo, ruta]] of [
+      ['features/a/ui/x.ts', '/src/features/b/index.ts'],
+      ['features/a/ui/x.ts', '/src/features/b/ui/foto.svg'],
+      ['features/a/model/reglas.ts', '/logo.svg'],
+    ].entries()) {
+      const base = join(raiz, `${i}`, 'src');
+      mkdirSync(dirname(join(base, archivo)), { recursive: true });
+      writeFileSync(join(base, archivo), `import x from '${ruta}';`);
+      const { status, stderr } = correr(base);
+      assert.equal(status, 1);
+      assert.ok(stderr.includes(`→ ${ruta}: `), stderr);
     }
   } finally {
     rmSync(raiz, { recursive: true });

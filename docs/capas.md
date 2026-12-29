@@ -17,7 +17,7 @@ Quien reparte toca «Iniciar ruta». Esto es lo que pasa:
 7. **`ui/`** estaba observando la ruta, así que se redibuja: el botón pasa a decir «Ruta iniciada».
 8. **`composicion/flujos/`** también la observaba y arranca el seguimiento de la ubicación. Ni `reparto` sabe que existe el seguimiento, ni el seguimiento sabe quién lo arrancó.
 
-Si algo falla en los pasos 2 a 5, el error sube hasta `ui/`, que muestra su mensaje y vuelve a activar el botón. Ninguna capa del medio lo atrapa para esconderlo.
+Si algo falla en los pasos 2 a 5, el error sube hasta `ui/`, que muestra su mensaje y vuelve a activar el botón. Si lo que falla es guardar, antes `model/` vuelve a pedir la ruta, porque el backend pudo haberla iniciado igual. El error se descarta solo si la sesión cambió o si la ruta recargada ya está iniciada.
 
 ## Dentro de una feature
 
@@ -43,11 +43,15 @@ El día que haya otro lugar desde donde iniciar la ruta, la regla se copia o se 
 ```ts
 // ✓ features/reparto/ui/ListaPedidos.ts
 iniciar.onclick = () => {
-  iniciar.disabled = true;
-  iniciarRuta(deps).catch((e) => {
-    mostrarError(e);
-    iniciar.disabled = false;
-  });
+  guardando = true; // evita que un segundo toque lo guarde dos veces
+  errorAlIniciar = '';
+  dibujar();
+  iniciarRuta(deps)
+    .catch((e: Error) => { errorAlIniciar = e.message; })
+    .finally(() => {
+      guardando = false;
+      dibujar();
+    });
 };
 ```
 
@@ -106,7 +110,7 @@ También inicia, una sola vez, lo que vive más que una pantalla: la sesión y l
 
 ### `composicion/`: el único que conoce a todos
 
-Tiene tres trabajos. **Cumple contratos**: el chat pide `pedidoAbierto(pedidoId)` y la composición le da la función de `reparto`. **Coordina flujos**: cuando la ruta se activa, arranca el seguimiento. **Reparte la sesión**: le pasa el token a la red, carga al entrar lo que observan los flujos y le pide a cada feature que se vacíe cuando el usuario sale.
+Tiene tres trabajos. **Cumple contratos**: el chat pide `pedidoAbierto(pedidoId)` y la composición le da la función de `reparto`. **Coordina flujos**: cuando la ruta se activa, arranca el seguimiento. **Reparte la sesión**: le pasa el token a la red, carga al entrar lo que observan los flujos y le pide a cada feature que se vacíe cuando la sesión termina.
 
 Acá se decide quién habla con quién, nunca qué está permitido:
 

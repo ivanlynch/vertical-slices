@@ -120,7 +120,7 @@ export async function cargarRuta() {
     const ruta = await obtenerRutaAsignada();
     if (pedidaEn !== sesion) return;
     if (guardadas === vistas && store.leer() === antes) store.escribir(ruta); // si cambió durante la espera, la respuesta es vieja
-    else if (!store.leer()) return cargarRuta(); // sin nada cargado, se vuelve a pedir
+    else return cargarRuta(); // y se vuelve a pedir
   } catch (e) {
     if (pedidaEn === sesion) throw e; // el error de otra sesión se descarta
   }

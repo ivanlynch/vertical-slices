@@ -1,5 +1,5 @@
 ---
-fuente: 50fbe7d87cc5099d5adb6d154991d484ef699e28
+fuente: 964b4d290852d255de9daa142f768ec3690ac8de
 ---
 # As camadas
 
@@ -163,6 +163,8 @@ Tem duas coisas: componentes visuais sem negócio e um store genérico. Um `Boto
 | A rota do dia | Store em `model/` de `reparto` | Várias telas a usam e tem uma única dona |
 | Se o chat pode enviar | Em nenhum lugar do chat | É de `reparto`: o chat pede por contrato, não guarda uma cópia |
 | O token | `platform/red`, colocado pela composição | Todas as requisições precisam dele e nenhuma feature |
+
+Se a aplicação é renderizada apenas no servidor, os dados do usuário e o token não vivem nesses lugares, como explicam as [regras](./reglas#estado-erros-e-sessao).
 
 ## Sinais de que algo está na camada errada
 

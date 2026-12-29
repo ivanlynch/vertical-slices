@@ -1,5 +1,5 @@
 ---
-fuente: 50fbe7d87cc5099d5adb6d154991d484ef699e28
+fuente: 964b4d290852d255de9daa142f768ec3690ac8de
 ---
 
 # The layers
@@ -164,6 +164,8 @@ It's the easiest layer to ruin, because it always looks like a good place for so
 | The day's route | Store in `reparto`'s `model/` | Several screens use it and it has a single owner |
 | Whether the chat can send | Nowhere in the chat | It belongs to `reparto`: the chat asks for it through a contract, it doesn't keep a copy |
 | The token | `platform/red`, set by the composition | Every request needs it and no feature does |
+
+If the application is rendered only on the server, the user data and the token don't live in those places, as the [rules](./reglas#state-errors-and-session) explain.
 
 ## Signs that something is in the wrong layer
 

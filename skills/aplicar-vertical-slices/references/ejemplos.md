@@ -132,9 +132,14 @@ export async function iniciarRuta(deps: Pick<DependenciasReparto, 'ubicacionDisp
   if (!ruta) throw new Error('Todavía no se cargó la ruta');
   const cambio = reglas.iniciarRuta(ruta, ubicacionActiva); // valida antes de guardar
   const guardadaEn = sesion;
-  await guardarInicio(ruta.id).catch((e) => {
-    if (guardadaEn === sesion) throw e;
-  });
+  try {
+    await guardarInicio(ruta.id);
+  } catch (e) {
+    if (guardadaEn !== sesion) return;
+    await cargarRuta().catch(() => {}); // el backend pudo guardarlo igual
+    if (guardadaEn !== sesion || store.leer()?.activa) return;
+    throw e;
+  }
   if (guardadaEn !== sesion) return;
   guardadas++; // cuenta aunque la ruta no esté cargada
   const actual = store.leer();

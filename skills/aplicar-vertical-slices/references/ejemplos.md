@@ -114,11 +114,12 @@ export function vaciarReparto() {
 export async function cargarRuta() {
   const antes = store.leer(); // mientras se espera, se sigue viendo
   const pedidaEn = sesion;
-  const ruta = await obtenerRutaAsignada().catch((e) => {
+  try {
+    const ruta = await obtenerRutaAsignada();
+    if (pedidaEn === sesion && store.leer() === antes) store.escribir(ruta); // si cambió durante la espera, la respuesta es vieja
+  } catch (e) {
     if (pedidaEn === sesion) throw e; // el error de otra sesión se descarta
-    return null;
-  });
-  if (ruta && pedidaEn === sesion && store.leer() === antes) store.escribir(ruta); // si cambió durante la espera, la respuesta es vieja
+  }
 }
 
 export async function iniciarRuta(deps: Pick<DependenciasReparto, 'ubicacionDisponible'>) {

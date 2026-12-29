@@ -276,9 +276,10 @@ import { guardarMensaje } from '../data/mensajes';
 import type { DependenciasChat } from './dependencias';
 import { prepararMensaje } from './reglas';
 
-export async function enviarMensaje(deps: DependenciasChat, pedidoId: string, texto: string) {
+// mensajeId lo genera la pantalla y lo conserva al reintentar
+export async function enviarMensaje(deps: DependenciasChat, pedidoId: string, mensajeId: string, texto: string) {
   const mensaje = prepararMensaje(texto, await deps.pedidoAbierto(pedidoId));
-  await guardarMensaje(pedidoId, mensaje);
+  await guardarMensaje(pedidoId, mensajeId, mensaje);
 }
 ```
 

@@ -1,5 +1,5 @@
 ---
-fuente: 108360786232887fd35593a1e6fe8e2147c40ca4
+fuente: 859095d4ffe9b696155ea572a62ff543f5f94908
 ---
 # Modelos
 
@@ -285,11 +285,13 @@ export const dependenciasChat: DependenciasChat = {
 
 ```ts
 // composicion/sesion.ts — observarToken, da feature sesion, informa o token atual e cada mudança, com null ao sair
+// cerrarSesion, também de sesion, informa null antes de esperar qualquer coisa: se primeiro apagasse o que está salvo ou falasse com o servidor, o erro da carga rejeitada chegaria a ser mostrado
 import { cargarRuta, vaciarReparto } from '@/features/reparto';
-import { observarToken } from '@/features/sesion';
-import { usarToken } from '@/platform/red';
+import { cerrarSesion, observarToken } from '@/features/sesion';
+import { alRechazarToken, usarToken } from '@/platform/red';
 
 export function conectarSesion(alFallar: (e: Error) => void): () => void {
+  alRechazarToken(() => void Promise.resolve(cerrarSesion()).catch(alFallar));
   return observarToken((token) => {
     usarToken(token);
     if (token) cargarRuta().catch(alFallar);
@@ -364,6 +366,9 @@ let token: string | null = null;
 
 export const usarToken = (nuevo: string | null) => { token = nuevo; };
 
+let avisarRechazo = () => {};
+export const alRechazarToken = (avisar: () => void) => { avisarRechazo = avisar; };
+
 export class ErrorDeRed extends Error {
   estado: number;
   constructor(estado: number) {
@@ -374,8 +379,10 @@ export class ErrorDeRed extends Error {
 
 export async function pedir<T>(metodo: 'GET' | 'POST', ruta: string, cuerpo?: unknown): Promise<T> {
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-  if (token) headers.Authorization = `Bearer ${token}`;
+  const enviado = token;
+  if (enviado) headers.Authorization = `Bearer ${enviado}`;
   const respuesta = await fetch(SERVIDOR + ruta, { method: metodo, headers, body: JSON.stringify(cuerpo) });
+  if (respuesta.status === 401 && enviado && enviado === token) avisarRechazo();
   if (!respuesta.ok) throw new ErrorDeRed(respuesta.status);
   return respuesta.status === 204 ? (undefined as T) : respuesta.json();
 }

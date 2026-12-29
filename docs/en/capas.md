@@ -1,5 +1,5 @@
 ---
-fuente: 08d967b2fef0c3bc68125adc7ecb95c0b038fdfa
+fuente: b19860ced03e3a70ddf9a1776edab54ba9cd9d87
 ---
 
 # The layers
@@ -114,7 +114,7 @@ It also starts, only once, whatever lives longer than a screen: the session and 
 
 ### `composicion/`: the only one that knows everyone
 
-It has three jobs. **It fulfills contracts**: the chat asks for `pedidoAbierto(pedidoId)` and the composition gives it `reparto`'s function. **It coordinates flows**: when the route becomes active, it starts tracking. **It distributes the session**: it passes the token to the network, loads on sign-in what the flows observe, and asks each feature to clear itself when the user signs out.
+It has three jobs. **It fulfills contracts**: the chat asks for `pedidoAbierto(pedidoId)` and the composition gives it `reparto`'s function. **It coordinates flows**: when the route becomes active, it starts tracking. **It distributes the session**: it passes the token to the network, loads on sign-in what the flows observe, and asks each feature to clear itself when the session ends.
 
 This is where it's decided who talks to whom, never what is allowed:
 

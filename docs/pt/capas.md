@@ -1,5 +1,5 @@
 ---
-fuente: 08d967b2fef0c3bc68125adc7ecb95c0b038fdfa
+fuente: b19860ced03e3a70ddf9a1776edab54ba9cd9d87
 ---
 # As camadas
 
@@ -113,7 +113,7 @@ Também inicia, uma única vez, o que vive mais que uma tela: a sessão e os flu
 
 ### `composicion/`: o único que conhece todos
 
-Tem três trabalhos. **Cumpre contratos**: o chat pede `pedidoAbierto(pedidoId)` e a composição lhe dá a função de `reparto`. **Coordena fluxos**: quando a rota é ativada, inicia o acompanhamento. **Distribui a sessão**: passa o token para a rede, carrega na entrada o que os fluxos observam e pede a cada feature que se esvazie quando o usuário sai.
+Tem três trabalhos. **Cumpre contratos**: o chat pede `pedidoAbierto(pedidoId)` e a composição lhe dá a função de `reparto`. **Coordena fluxos**: quando a rota é ativada, inicia o acompanhamento. **Distribui a sessão**: passa o token para a rede, carrega na entrada o que os fluxos observam e pede a cada feature que se esvazie quando a sessão termina.
 
 Aqui se decide quem fala com quem, nunca o que é permitido:
 

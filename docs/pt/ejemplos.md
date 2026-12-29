@@ -1,5 +1,5 @@
 ---
-fuente: 24bb7416a80db7c01df6e59fe5effa3c1612fa5e
+fuente: 0a6d6bf87f0a6c0dc172fd5f66d724376f0bf773
 ---
 # Modelos
 
@@ -227,7 +227,7 @@ export function ListaPedidos(raiz: HTMLElement, deps: Deps): () => void {
 }
 ```
 
-Com um framework, muda apenas como se desenha. O resto é igual: recebe por `deps` a parte do contrato que usa; ao ser mostrada, observa a rota e a carrega; ao ser fechada, deixa de observar e, se uma ação ainda estiver esperando, a ação termina do mesmo jeito, mas a tela já não navega; e, se algo falhar, mostra a mensagem do erro. Não tem regras, não importa `data/`, não escreve no store e não conhece rotas. Um aviso do store não reativa uma ação em andamento nem apaga o erro dela.
+Com um framework, muda apenas como se desenha. O resto é igual: recebe por `deps` a parte do contrato que usa; ao ser mostrada, observa a rota e a carrega; ao ser fechada, deixa de observar e, se uma ação ainda estiver esperando, a ação termina do mesmo jeito, mas a tela já não navega; e, se algo falhar, mostra a mensagem do erro. Não tem regras, não importa `data/`, não escreve no store e não conhece rotas. Um aviso do store não reativa uma ação em andamento nem apaga o erro dela. Se uma tela continua viva quando outra a cobre ou quando se troca de aba, voltar a ela conta como ser mostrada, então ela volta a carregar o dado, e enquanto está coberta não navega, do mesmo jeito que se estivesse fechada. Ela fica sabendo pelo aviso de visibilidade daquilo que o projeto usa para navegar; se esse aviso vem do pacote que navega, é a rota que o passa para ela.
 
 ## API pública
 

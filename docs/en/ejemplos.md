@@ -1,5 +1,5 @@
 ---
-fuente: 24bb7416a80db7c01df6e59fe5effa3c1612fa5e
+fuente: 0a6d6bf87f0a6c0dc172fd5f66d724376f0bf773
 ---
 
 # Templates
@@ -228,7 +228,7 @@ export function ListaPedidos(raiz: HTMLElement, deps: Deps): () => void {
 }
 ```
 
-With a framework, only the way it draws changes. Everything else is the same: it receives through `deps` the part of the contract it uses; when shown, it observes the route and loads it; when closed, it stops observing and, if an action was still waiting, the action finishes anyway, but the screen no longer navigates; and if something fails, it shows the error message. It has no rules, doesn't import `data/`, doesn't write to the store, and knows no routes. A store update doesn't re-enable an action in progress or clear its error.
+With a framework, only the way it draws changes. Everything else is the same: it receives through `deps` the part of the contract it uses; when shown, it observes the route and loads it; when closed, it stops observing and, if an action was still waiting, the action finishes anyway, but the screen no longer navigates; and if something fails, it shows the error message. It has no rules, doesn't import `data/`, doesn't write to the store, and knows no routes. A store update doesn't re-enable an action in progress or clear its error. If a screen stays alive when another one covers it or when switching tabs, returning to it counts as being shown, so it loads the data again, and while it's covered it doesn't navigate, just as if it were closed. It finds this out from the visibility notification of whatever the project uses to navigate; if that notification comes from the package that navigates, the route passes it to the screen.
 
 ## Public API
 

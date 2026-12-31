@@ -1,77 +1,117 @@
 ---
-fuente: 3cafc7466af6c531572a9ec5eafa3c550678c5d7
+fuente: aadf3982105cd08daf58cc16310dbcd59a1cb69b
 ---
+
 # Introdução
 
-Em um projeto organizado por tipo de arquivo, com todas as telas em uma pasta, todos os serviços em outra e todo o estado em outra, uma mudança pequena mexe em várias pastas e não dá para saber de antemão o que mais pode quebrar.
+Esta página explica a arquitetura do zero, em quatro passos: o problema, a ideia, como o projeto é organizado e como as partes se conectam. Não é preciso conhecer nenhum framework.
 
-Esta arquitetura corta no sentido contrário: cada **feature** é dona de algo que o usuário faz e tem dentro dela tudo o que é necessário para isso. Ela expõe uma única API pública, que em JavaScript e TypeScript é o seu `index.ts`, e nunca importa outra feature.
+## 1. O problema
 
-## As peças
+Muitos projetos são organizados por tipo de arquivo: as telas em uma pasta, os serviços em outra e o estado em outra. Para adicionar um cupom de desconto a uma loja é preciso mexer nas três, e nada indica o que mais usa esses mesmos arquivos.
 
-<div class="capas">
-  <div class="caja"><b>app/</b>O ponto de entrada: inicialização, rotas e navegação.</div>
-  <div class="flecha" aria-hidden="true">↓</div>
-  <div class="caja"><b>composicion/</b>O único lugar que conhece todas as features. Conecta o que uma precisa com o que outra oferece.</div>
-  <div class="flecha" aria-hidden="true">↓</div>
-  <div class="fila">
-    <div class="caja feature"><b>features/<wbr>reparto</b>A rota do dia e seus pedidos.</div>
-    <div class="caja feature"><b>features/<wbr>seguimiento</b>A localização durante as entregas.</div>
-    <div class="caja feature"><b>features/<wbr>chat-<wbr>consumidor</b>As mensagens com quem recebe.</div>
-  </div>
-  <div class="flecha" aria-hidden="true">↓</div>
-  <div class="fila">
-    <div class="caja"><b>platform/</b>Capacidades técnicas, sem negócio: localização, rede, navegação.</div>
-    <div class="caja"><b>shared/</b>Componentes visuais e um store genérico, sem palavras do negócio.</div>
-  </div>
-</div>
+```mermaid
+flowchart TB
+  subgraph telas
+    P1[carrito]
+    P2[catálogo]
+  end
+  subgraph serviços
+    S1[carrito]
+    S2[catálogo]
+  end
+  subgraph estado
+    E1[carrito]
+    E2[catálogo]
+  end
+  P1 --> E1 --> S1
+  P2 --> E2 --> S2
+  P1 -.-> S2
+  E2 -.-> E1
+```
 
-Os imports só vão para baixo. Entre as features não há nenhum, nem mesmo de tipos.
+As linhas pontilhadas são atalhos que ninguém proíbe. Com o tempo são tantos que uma mudança no catálogo quebra o carrinho.
 
-## Dentro de uma feature
+## 2. A ideia
+
+Organizar primeiro pelo **que o usuário faz** e só depois por tipo de arquivo. Cada assunto é uma **feature**: uma pasta com as suas telas, as suas regras, o seu estado e os seus dados.
+
+| Aplicação | Features possíveis |
+|---|---|
+| Loja | `catalogo`, `carrito`, `pagos` |
+| Consultas médicas | `agenda`, `reservas`, `historia-clinica` |
+| Tarefas em equipe | `tareas`, `comentarios`, `notificaciones` |
+
+Para saber se algo é uma feature à parte, pergunte se muda por motivos próprios. As regras de cobrança mudam sem que o catálogo mude: são duas features.
+
+## 3. Como o projeto é organizado
 
 ```text
-features/reparto/
-  index.ts      # a única coisa que pode ser importada de fora
-  ui/           # telas e componentes próprios
-  model/        # regras puras, casos de uso, estado e contratos
-  data/         # backend e plataforma
+src/
+  app/                      # inicia a aplicação e define as rotas
+    rutas/
+  composicion/              # conecta as features entre si
+    dependencias/
+    flujos/
+  features/
+    carrito/
+      index.ts              # a API pública: a única coisa importada de fora
+      ui/                   # telas e componentes
+        pantallas/
+        componentes/
+      aplicacion/           # os passos de cada ação e as suas portas
+        casos-de-uso/
+        puertos.ts
+      dominio/              # as regras do negócio
+      infraestructura/      # fala com o servidor ou o dispositivo
+        api/
+    catalogo/
+  platform/                 # capacidades técnicas: rede, armazenamento, câmera
+  shared/                   # o visual e o genérico, sem palavras do negócio
 ```
 
-`ui` usa `model` e `model` usa `data`. O framework de interface aparece apenas em `ui/`: as regras e os casos de uso não sabem com o que a tela é desenhada, e por isso podem ser testados sem ela. A página de [camadas](./capas) explica o que cada uma faz, com um caso de ponta a ponta.
+Não se criam pastas vazias: cada uma aparece quando tem o seu primeiro arquivo.
 
-## Como duas features colaboram
+Dentro de cada feature se aplica Clean Architecture: as dependências vão em direção a `dominio/`, e por isso cada pasta pode ser testada sozinha. `infraestructura/` é de uma única feature; `platform/` é usada por todas.
 
-O chat só permite escrever enquanto o pedido está aberto, e esse dado é de `reparto`. Em vez de importar `reparto`, o chat declara o que precisa com suas próprias palavras:
+| Parte | Responde à pergunta | Exemplo |
+|---|---|---|
+| `app/` | O que se abre e em qual endereço? | O endereço `/carrito` mostra o carrinho |
+| `composicion/` | Quem dá a cada feature o que ela pede? | O carrinho pede o estoque e o catálogo o fornece |
+| `features/` | O que o usuário pode fazer? | Adicionar um produto ao carrinho |
+| `platform/` | Como se usa o dispositivo ou a rede? | Salvar um texto no dispositivo |
+| `shared/` | O que serve igual em qualquer tela? | Um botão |
 
-```ts
-// features/chat-consumidor/model/dependencias.ts
-export interface DependenciasChat {
-  pedidoAbierto(pedidoId: string): Promise<boolean>;
-}
+```mermaid
+flowchart TB
+  app[app] --> comp[composicion]
+  app --> feats
+  comp --> feats
+  subgraph feats[features]
+    carrito
+    catalogo
+  end
+  comp --> base
+  feats --> base[platform y shared]
 ```
 
-A composição, que conhece as duas, cumpre esse contrato com o que `reparto` torna público:
+As setas mostram quem importa quem, e sempre vão para baixo. Entre duas features não há nenhuma.
 
-```ts
-// composicion/dependencias.ts
-import { cargarRuta, pedidoAbierto } from '@/features/reparto';
-import type { DependenciasChat } from '@/features/chat-consumidor';
+## 4. Como duas features colaboram
 
-export const dependenciasChat: DependenciasChat = {
-  async pedidoAbierto(pedidoId) {
-    await cargarRuta();
-    return pedidoAbierto(pedidoId);
-  },
-};
+O carrinho não pode vender mais unidades do que há, e esse dado é do catálogo. O carrinho não o importa: declara o que precisa em uma **porta**, uma interface, e a composição o fornece.
+
+```mermaid
+flowchart LR
+  carrito -- "declara: stockDe(id)" --> contrato([porta])
+  comp[composicion] -- cumpre --> contrato
+  comp -- "usa a API pública" --> catalogo
 ```
 
-Se amanhã `reparto` mudar por dentro, o chat nem fica sabendo. Se for apagada, a única coisa a corrigir é a composição e a rota que a mostrava.
+Se o catálogo muda por dentro, o carrinho não percebe. Só a composição é revisada.
 
 ## Quando vale a pena
 
-Vale a pena quando a aplicação tem vários assuntos que mudam por motivos diferentes, ou quando mais de uma pessoa ou mais de um agente trabalha nela ao mesmo tempo.
+Quando a aplicação tem vários assuntos que mudam separadamente, ou mais de uma pessoa ou agente trabalha nela. Em uma aplicação de uma ou duas telas que não vai crescer, as portas e a composição custam mais do que entregam.
 
-Tem um custo: cada colaboração entre features soma um contrato e uma linha na composição. Em uma aplicação de uma ou duas telas que não vai crescer, esse trabalho não se paga.
-
-As [camadas](./capas) são explicadas uma a uma na página delas, as [regras](./reglas) dizem o porquê de cada decisão e os [exemplos](./ejemplos) mostram o código completo dessas peças.
+Continue em [as camadas](./capas), que explica cada parte com o seu código. A skill para assistentes e a verificação de fronteiras estão em [Começar](./empezar).

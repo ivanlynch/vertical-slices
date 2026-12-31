@@ -1,184 +1,289 @@
 ---
-fuente: 50fbe7d87cc5099d5adb6d154991d484ef699e28
+fuente: 8de0a1ca58c90c727a89df00354771c63648e915
 ---
 
 # The layers
 
-The architecture makes two cuts. The first separates the **modules**: the entry point, the composition, the features, the platform, and the shared code. The second separates, within each feature, the **screen**, the **rules**, and the **data**. The same applies to both: a layer knows the one below it and never the one above it.
+Each part has a responsibility and things it does not do. The examples follow a single action, adding a product to the cart, from the inside out.
 
-What you gain is being able to answer, before touching anything, what might break. This page explains what each layer does, what it doesn't do, and how you can tell when something ended up in the wrong one. The exact limits are in the [rules](./reglas) and the complete code is in the [examples](./ejemplos).
+## Clean Architecture inside each feature
 
-## One action, end to end
+Each feature has four folders, and dependencies point toward the domain. That way each one is tested on its own.
 
-The courier taps “Start route”. This is what happens:
+```mermaid
+flowchart LR
+  ui --> aplicacion --> dominio
+  infraestructura --> aplicacion
+  infraestructura --> dominio
+  infraestructura --> platform
+```
 
-1. **`ui/`** disables the button and calls `iniciarRuta(deps)`. It doesn't ask whether it's allowed: that's not its job.
-2. **`model/`** needs to know whether location is on. It doesn't know how to read the GPS, so it calls `deps.ubicacionDisponible()`, a function from its contract.
-3. **`composicion/`** had already connected that function to **`platform/ubicacion`**, which requests permission and answers yes or no.
-4. **`model/`** reads the route from the store and passes it to the `iniciarRuta` rule. If the route has no orders or location is off, the rule throws the reason and nothing else runs.
-5. **`data/`** notifies the backend with `guardarInicio(rutaId)`. If the server answers that it had already started, it translates that code into a message people can understand.
-6. **`model/`** writes to the store that the route is active and which order is in progress.
-7. **`ui/`** was observing the route, so it redraws: the button now says “Route started”.
-8. **`composicion/flujos/`** was also observing it and starts location tracking. `reparto` doesn't know that tracking exists, and tracking doesn't know who started it.
+| Folder | Responsibility | Tested |
+|---|---|---|
+| `dominio/` | Decide what is allowed | Without faking anything |
+| `aplicacion/` | Order the steps of each action | With a fake infrastructure |
+| `infraestructura/` | Talk to the server or the device | Against a simulated server |
+| `ui/` | Show and listen to the person | With fake use cases |
 
-If something fails in steps 2 to 5, the error travels up to `ui/`, which shows its message and enables the button again. If what fails is saving, `model/` first requests the route again, because the backend may have started it anyway. The error is discarded only if the session changed or if the reloaded route is already started.
+The use case does not import the infrastructure: it declares an interface, the **port**, and receives it as a parameter.
+
+## The path of an action
+
+```mermaid
+sequenceDiagram
+  participant U as ui
+  participant A as aplicacion
+  participant D as dominio
+  participant I as infraestructura
+  participant C as composicion
+  U->>A: agregarProducto(id)
+  A->>C: stockDe(id), through a port
+  C-->>A: 3 units
+  A->>D: agregar(items, id, 3)
+  D-->>A: new items
+  A->>I: guardar(items), through a port
+  I-->>A: saved
+  A-->>U: the cart changed
+```
 
 ## Inside a feature
 
-### `ui/`: what you see and touch
+### `dominio/`: the decisions
 
-It draws what `model/` tells it and lets it know what the user did. It's the only layer that knows the UI framework.
-
-It holds the state that dies with the screen: half-written text, the selected tab, whether the button is waiting for a response. If another screen needs that piece of data, it no longer belongs to the screen and moves to `model/`.
-
-This version works on day one and mixes three layers:
+Types and pure functions: they receive data and return a result or explain why it can't be done. They import nothing from outside.
 
 ```ts
-// ✗ features/reparto/ui/ListaPedidos.ts
-iniciar.onclick = async () => {
-  if (ruta.pedidos.length === 0) return;                    // a rule, hidden in a button
-  await fetch(`/routes/${ruta.id}/start`, { method: 'POST' }); // the backend, in the screen
-  location.href = `/pedido/${ruta.pedidos[0].id}`;          // another screen's address
-};
+// features/carrito/dominio/agregar.ts
+export type Item = { productoId: string; cantidad: number };
+
+export function agregar(items: Item[], productoId: string, stock: number): Item[] {
+  const actual = items.find((i) => i.productoId === productoId);
+  const cantidad = (actual?.cantidad ?? 0) + 1;
+  if (cantidad > stock) throw new Error('No more units left');
+  return [...items.filter((i) => i !== actual), { productoId, cantidad }];
+}
 ```
 
-The day there's another place to start the route from, the rule gets copied or forgotten. With each thing in its layer, the screen only asks and displays:
+The same layer in a medical appointment application:
 
 ```ts
-// ✓ features/reparto/ui/ListaPedidos.ts
-iniciar.onclick = () => {
-  guardando = true; // prevents a second tap from saving it twice
-  errorAlIniciar = '';
-  dibujar();
-  iniciarRuta(deps)
-    .catch((e: Error) => { errorAlIniciar = e.message; })
-    .finally(() => {
-      guardando = false;
-      dibujar();
-    });
-};
+// features/reservas/dominio/cancelar.ts
+export function puedeCancelar(horasHastaElTurno: number): void {
+  if (horasHastaElTurno < 24) throw new Error('Cancel at least one day in advance');
+}
 ```
 
-### `model/`: what the application decides
+Not here: calling the server, showing a message, or knowing which screen is open.
 
-It's the part that would still be true if the screen and the server changed tomorrow. There are four different things inside:
+### `aplicacion/`: the steps of each action
 
-| File | What it holds | Example |
-|---|---|---|
-| `reglas.ts` | Decisions, as pure functions: they receive data and return a result or throw the reason | A route with no orders can't be started |
-| `reparto.ts` | Use cases: the order in which things are asked, validated, saved, and announced | `iniciarRuta`, `cargarRuta` |
-| `reparto.ts` | The store, which is private, and the functions to observe it | `observarRuta` |
-| `dependencias.ts` | The contract: what the feature needs and can't do on its own | `ubicacionDisponible()` |
-
-The difference between a rule and a use case is that a rule doesn't wait for anything. There's no network, GPS, or clock: if it needs a piece of data from outside, it receives it already resolved. That's why it can be tested in two lines without mocking anything:
+First the ports: what the feature needs and cannot solve alone, in its own words.
 
 ```ts
-test('does not start the route without location', () => {
-  assert.throws(() => iniciarRuta(ruta, false), /location/);
+// features/carrito/aplicacion/puertos.ts
+import type { Item } from '../dominio/agregar';
+
+/** Fulfilled by infraestructura/, of this same feature. */
+export interface RepositorioCarrito {
+  guardar(items: Item[]): Promise<void>;
+}
+
+/** Fulfilled by the composition. */
+export interface DependenciasCarrito {
+  stockDe(productoId: string): Promise<number>;
+}
+```
+
+Then the use case: it asks for what is missing, lets the domain decide, and saves. It decides nothing on its own.
+
+```ts
+// features/carrito/aplicacion/casos-de-uso/agregarProducto.ts
+import type { Store } from '@/shared/estado';
+import { agregar, type Item } from '../../dominio/agregar.ts';
+import type { DependenciasCarrito, RepositorioCarrito } from '../puertos';
+
+export function crearAgregarProducto(repositorio: RepositorioCarrito, items: Store<Item[]>) {
+  return async (productoId: string, deps: DependenciasCarrito) => {
+    const stock = await deps.stockDe(productoId);
+    const nuevos = agregar(items.leer(), productoId, stock); // read after waiting
+    await repositorio.guardar(nuevos);
+    items.escribir(nuevos);
+  };
+}
+```
+
+Since it receives the repository, it is tested without a network:
+
+```ts
+// features/carrito/aplicacion/casos-de-uso/agregarProducto.test.ts
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { crearStore } from '../../../../shared/estado/index.ts';
+import { crearAgregarProducto } from './agregarProducto.ts';
+
+test('does not save without stock', async () => {
+  let guardados = 0;
+  const agregar = crearAgregarProducto({ guardar: async () => { guardados++; } }, crearStore([]));
+  await assert.rejects(agregar('p1', { stockDe: async () => 0 }), /No more/);
+  assert.equal(guardados, 0);
 });
 ```
 
-A use case doesn't decide, it coordinates. Its value is in the order: first it waits for what it needs, then it reads the store, validates, saves, and only then writes. Reading the store before waiting looks the same, but it uses a route that may have changed in the meantime.
+This is the short version: what to do if saving fails or there are two taps in a row is in the [rules](./reglas).
 
-### `data/`: the language of others
+Not here: the `fetch`, the names the backend uses, or anything about the screen.
 
-It translates between the outside world and the feature's world. The backend sends `route_id`, `STARTED`, and `stops`; the feature talks about `id`, `activa`, and `pedidos`. The translation happens here, only once:
+### `infraestructura/`: the conversation with the outside
+
+It fulfills the ports of its feature. It talks to the server or the device and translates names, formats, and errors.
 
 ```ts
-// features/reparto/data/rutas.ts
-return {
-  id: dto.route_id,
-  activa: dto.status === 'STARTED',
-  pedidos: dto.stops.map((parada) => ({ id: parada.order_id, direccion: parada.address })),
-  pedidoEnCursoId: dto.current_order_id,
+// features/carrito/infraestructura/api/repositorioCarrito.ts
+import { pedir } from '@/platform/red';
+import type { RepositorioCarrito } from '../../aplicacion/puertos';
+
+export const repositorioCarrito: RepositorioCarrito = {
+  async guardar(items) {
+    const cuerpo = items.map((i) => ({ product_id: i.productoId, qty: i.cantidad }));
+    await pedir('POST', '/cart', cuerpo).catch(() => {
+      throw new Error('Could not save the cart');
+    });
+  },
 };
 ```
 
-If the backend changes `stops` to `deliveries`, you fix that line. Without this layer, the change shows up in every screen that used `stops`.
+Not here: deciding what is allowed.
 
-It also translates errors. A 409 means nothing to the courier; “The route has already started” does. And it makes no decisions: if a piece of data arrives looking odd, it converts it or fails, but it doesn't settle what to do with it.
+It is not the same as `platform/`: `infraestructura/` belongs to a single feature and knows what is saved; `platform/` is used by all and only knows how it is sent.
 
-## Between modules
+### `ui/`: what is seen and touched
 
-### `app/`: the plug
-
-It's what starts up. It has one route per screen, and each route does a single thing: it puts the screen together with its dependencies.
+It shows what happens and reports what the person did. It is the only layer that knows the UI framework; here the browser is used without any.
 
 ```ts
-// app/pedido.ts
-export const abrirRutaPedido = (raiz: HTMLElement, datos: { id: string }) =>
-  DetallePedido(raiz, { pedidoId: datos.id, deps: dependenciasReparto });
+// features/carrito/ui/componentes/BotonAgregar.ts
+export function BotonAgregar(raiz: HTMLElement, alAgregar: () => Promise<void>) {
+  const boton = document.createElement('button');
+  const aviso = document.createElement('p');
+  aviso.role = 'alert';
+  boton.textContent = 'Add to cart';
+  boton.onclick = () => {
+    boton.disabled = true; // avoids saving twice
+    aviso.textContent = '';
+    alAgregar()
+      .catch((e: Error) => { aviso.textContent = e.message; })
+      .finally(() => { boton.disabled = false; });
+  };
+  raiz.append(boton, aviso);
+}
 ```
 
-It also starts, only once, whatever lives longer than a screen: the session and the flows. If a route has a business `if` or requests data, that code belongs to a feature.
+Not here: the stock rule, the server request, or navigation.
 
-### `composicion/`: the only one that knows everyone
+### `index.ts`: the public API
 
-It has three jobs. **It fulfills contracts**: the chat asks for `pedidoAbierto(pedidoId)` and the composition gives it `reparto`'s function. **It coordinates flows**: when the route becomes active, it starts tracking. **It distributes the session**: it passes the token to the network, loads on sign-in what the flows observe, and asks each feature to clear itself when the session ends.
-
-This is where it's decided who talks to whom, never what is allowed:
+The door of the feature and the only place that joins its layers. What is not listed here is private: nobody outside sees the repository or the state.
 
 ```ts
-// ✗ the composition decides a reparto rule
-pedidoAbierto: async (id) => {
-  const ruta = await obtenerRuta();
-  return ruta.activa && ruta.pedidoEnCursoId === id && !ruta.pausada;
-},
+// features/carrito/index.ts
+import { crearStore } from '@/shared/estado';
+import { crearAgregarProducto } from './aplicacion/casos-de-uso/agregarProducto';
+import type { DependenciasCarrito } from './aplicacion/puertos';
+import type { Item } from './dominio/agregar';
+import { repositorioCarrito } from './infraestructura/api/repositorioCarrito';
+import { BotonAgregar } from './ui/componentes/BotonAgregar';
 
-// ✓ the rule stays in reparto and the composition only connects
-pedidoAbierto: async (id) => {
-  await cargarRuta();
-  return pedidoAbierto(id);
-},
+const items = crearStore<Item[]>([]);
+const agregarProducto = crearAgregarProducto(repositorioCarrito, items);
+
+export const mostrarBotonAgregar = (raiz: HTMLElement, productoId: string, deps: DependenciasCarrito) =>
+  BotonAgregar(raiz, () => agregarProducto(productoId, deps));
+export const vaciarCarrito = () => items.escribir([]);
+export type { DependenciasCarrito } from './aplicacion/puertos';
 ```
 
-It's normal for this module to change often and to be boring to read. If it gets interesting, it has something that isn't its own.
+## Around the features
 
-### `platform/`: how it's done
+### `composicion/`: who talks to whom
 
-It wraps what the device or the environment provides: GPS, network, camera, navigation. It knows *how* something is done, never *what for*. You can tell by the names:
+The only place that knows all the features. It fulfills each port with what another feature makes public or with `platform/`.
 
 ```ts
-// ✗ knows what the position is used for
-export function enviarUbicacionDelPedido(pedidoId: string): Promise<void>;
+// composicion/dependencias/index.ts
+import type { DependenciasCarrito } from '@/features/carrito';
+import { consultarStock } from '@/features/catalogo';
 
-// ✓ works for any application
-export function observarPosicion(alCambiar: (posicion: Posicion) => void): () => void;
+export const dependenciasCarrito: DependenciasCarrito = { stockDe: consultarStock };
 ```
 
-The test is to imagine the file in an application from another industry. If something in it would have to change, it has business logic inside.
+```ts
+// composicion/index.ts — what app/ imports
+export { dependenciasCarrito } from './dependencias';
+```
 
-It's often confused with `data/`, because both face outward. `platform/red` knows how to make a request and add the token to it; `data/rutas.ts` knows that today's route is requested at `/routes/today` and what each field means. Switching network libraries touches the first. Switching backends touches the second.
+When a change in one feature has to cause something in another without a screen in between, you write a **flow**:
 
-### `shared/`: what belongs to no one
+```ts
+// composicion/flujos/vaciarAlPagar.ts
+import { vaciarCarrito } from '@/features/carrito';
+import { observarPagoAprobado } from '@/features/pagos';
 
-It has two things: visual components with no business logic and a generic store. A `Boton` with `variante="peligro"` goes here. A `Boton` with `esCancelacion` doesn't: canceling an order belongs to a feature, even if the button is red.
+export const vaciarAlPagar = () => observarPagoAprobado(vaciarCarrito);
+```
 
-It's the easiest layer to ruin, because it always looks like a good place for something that's used twice. Before moving a component up, it's worth asking whether the two uses will change for the same reason. If not, they're two components that happen to look alike today.
+Not here: business rules. If an `if` about stock or price shows up, it belongs to a feature.
 
-## Where each piece of state lives
+### `app/`: the entry point
 
-| The data | Where it lives | Why |
+It starts the application, starts the flows, and defines what is shown at each address.
+
+```ts
+// app/rutas/producto.ts
+import { dependenciasCarrito } from '@/composicion';
+import { mostrarBotonAgregar } from '@/features/carrito';
+
+export const rutaProducto = (raiz: HTMLElement, id: string) => mostrarBotonAgregar(raiz, id, dependenciasCarrito);
+```
+
+### `platform/`: the technical side
+
+It wraps the network, storage, camera, or navigation. It knows how something is done, never what for.
+
+```ts
+// platform/almacenamiento/index.ts
+export const guardarTexto = (clave: string, valor: string) => localStorage.setItem(clave, valor);
+export const leerTexto = (clave: string) => localStorage.getItem(clave);
+```
+
+### `shared/`: the generic
+
+Visual components and utilities with the same meaning across the application. A `Boton` goes here; a `BotonAgregarAlCarrito` belongs to its feature.
+
+## The same layers in other applications
+
+| Part | Medical appointments | Team tasks |
 |---|---|---|
-| The text of an unsent message | `ui/` | It dies with the screen |
-| The day's route | Store in `reparto`'s `model/` | Several screens use it and it has a single owner |
-| Whether the chat can send | Nowhere in the chat | It belongs to `reparto`: the chat asks for it through a contract, it doesn't keep a copy |
-| The token | `platform/red`, set by the composition | Every request needs it and no feature does |
+| Feature | `reservas` | `tareas` |
+| Rule | No cancelling with less than a day's notice | A task with open subtasks cannot be closed |
+| Use case | Book an appointment | Assign a task |
+| Port | `horarioLibre(medicoId, hora)`, fulfilled by `agenda` | `esMiembro(usuarioId)`, fulfilled by `equipo` |
+| State | The patient's appointments | The tasks on the board |
+| `infraestructura/` | Translates the appointment the server returns | Keeps a copy for offline use |
+| `platform/` | Notifications | Storage |
+| Flow | On booking, schedule the reminder | On assigning, notify the person |
 
-## Signs that something is in the wrong layer
+## Where do I put this
 
-| What you notice | What happened | Where it goes |
-|---|---|---|
-| To test a rule you have to mock the network or mount the screen | The rule is inside `ui/` or mixed into a use case | `model/reglas.ts` |
-| The backend renames a field and a screen breaks | The data reached the screen untranslated | `data/` |
-| The same condition appears in two screens | It's a rule without a place of its own | `model/reglas.ts` |
-| A function in `platform/` receives a `pedidoId` | The capability learned business logic | The feature's `data/` |
-| A component in `shared/ui` gains an option for every screen that uses it | It wasn't shared | Back into each feature |
-| The composition computes something | There's a rule outside its feature | `model/` of the feature that owns it |
-| Two features ask each other for things in both directions | They may be a single one | Merge them or move the concept into one |
+| If it is | It goes in |
+|---|---|
+| A business decision | `features/<x>/dominio/` |
+| The order of the steps of an action | `features/<x>/aplicacion/casos-de-uso/` |
+| Something I need from outside | `features/<x>/aplicacion/puertos.ts` |
+| Data shared between screens | `features/<x>/aplicacion/` |
+| Talking to the server | `features/<x>/infraestructura/` |
+| A screen or a component of its own | `features/<x>/ui/` |
+| Connecting two features | `composicion/` |
+| Using a device capability | `platform/` |
+| Something visual with no business vocabulary, used by two features | `shared/ui/` |
 
-## How many layers you need
-
-The ones that have something inside. A feature that only shows text is `index.ts` and `ui/`. One that doesn't share state between screens has no store. Creating the three folders just in case adds files that only pass data from one hand to another.
-
-The order matters more than the number: it's best to start with the rule and its test, because it forces you to say what the feature decides before thinking about how it looks.
+The exact limits are in the [rules](./reglas) and a complete case is in the [examples](./ejemplos).

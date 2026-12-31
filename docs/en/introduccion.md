@@ -1,78 +1,117 @@
 ---
-fuente: 3cafc7466af6c531572a9ec5eafa3c550678c5d7
+fuente: aadf3982105cd08daf58cc16310dbcd59a1cb69b
 ---
 
 # Introduction
 
-In a project organized by file type, with all the screens in one folder, all the services in another, and all the state in another, a small change touches several folders and you don't know in advance what else might break.
+This page explains the architecture from scratch, in four steps: the problem, the idea, how the project is organized, and how the parts connect. You don't need to know any framework.
 
-This architecture slices the other way: each **feature** owns something the user does and holds everything needed for it. It exposes a single public API, which in JavaScript and TypeScript is its `index.ts`, and never imports another feature.
+## 1. The problem
 
-## The pieces
+Many projects are organized by file type: the screens in one folder, the services in another, and the state in another. To add a discount coupon to a store you have to touch all three, and nothing tells you what else uses those same files.
 
-<div class="capas">
-  <div class="caja"><b>app/</b>The entry point: startup, routes, and navigation.</div>
-  <div class="flecha" aria-hidden="true">↓</div>
-  <div class="caja"><b>composicion/</b>The only place that knows all the features. It connects what one needs with what another offers.</div>
-  <div class="flecha" aria-hidden="true">↓</div>
-  <div class="fila">
-    <div class="caja feature"><b>features/<wbr>reparto</b>The day's route and its orders.</div>
-    <div class="caja feature"><b>features/<wbr>seguimiento</b>The location while delivering.</div>
-    <div class="caja feature"><b>features/<wbr>chat-<wbr>consumidor</b>The messages with the recipient.</div>
-  </div>
-  <div class="flecha" aria-hidden="true">↓</div>
-  <div class="fila">
-    <div class="caja"><b>platform/</b>Technical capabilities, with no business logic: location, network, navigation.</div>
-    <div class="caja"><b>shared/</b>Visual components and a generic store, with no business vocabulary.</div>
-  </div>
-</div>
+```mermaid
+flowchart TB
+  subgraph screens
+    P1[carrito]
+    P2[catalog]
+  end
+  subgraph services
+    S1[carrito]
+    S2[catalog]
+  end
+  subgraph state
+    E1[carrito]
+    E2[catalog]
+  end
+  P1 --> E1 --> S1
+  P2 --> E2 --> S2
+  P1 -.-> S2
+  E2 -.-> E1
+```
 
-Imports only go downward. There are none between features, not even type imports.
+The dotted lines are shortcuts nobody forbids. Over time there are so many that a change in the catalog breaks the cart.
 
-## Inside a feature
+## 2. The idea
+
+Organize first by **what the user does** and only then by file type. Each topic is a **feature**: a folder with its screens, its rules, its state, and its data.
+
+| Application | Possible features |
+|---|---|
+| Store | `catalogo`, `carrito`, `pagos` |
+| Medical appointments | `agenda`, `reservas`, `historia-clinica` |
+| Team tasks | `tareas`, `comentarios`, `notificaciones` |
+
+To know whether something is a separate feature, ask whether it changes for its own reasons. Billing rules change without the catalog changing: they are two features.
+
+## 3. How the project is organized
 
 ```text
-features/reparto/
-  index.ts      # the only thing that can be imported from outside
-  ui/           # its own screens and components
-  model/        # pure rules, use cases, state, and contracts
-  data/         # backend and platform
+src/
+  app/                      # starts the application and defines the routes
+    rutas/
+  composicion/              # connects the features to each other
+    dependencias/
+    flujos/
+  features/
+    carrito/
+      index.ts              # the public API: the only thing imported from outside
+      ui/                   # screens and components
+        pantallas/
+        componentes/
+      aplicacion/           # the steps of each action and its ports
+        casos-de-uso/
+        puertos.ts
+      dominio/              # the business rules
+      infraestructura/      # talks to the server or the device
+        api/
+    catalogo/
+  platform/                 # technical capabilities: network, storage, camera
+  shared/                   # the visual and the generic, with no business vocabulary
 ```
 
-`ui` uses `model` and `model` uses `data`. The UI framework appears only in `ui/`: the rules and use cases don't know what draws the screen, and that's why they can be tested without it. The [layers](./capas) page explains what each one does, with an end-to-end case.
+No empty folders are created: each appears when it has its first file.
 
-## How two features collaborate
+Inside each feature Clean Architecture applies: dependencies point toward `dominio/`, and that is why each folder can be tested on its own. `infraestructura/` belongs to a single feature; `platform/` is used by all of them.
 
-The chat only allows writing while the order is open, and that piece of data belongs to `reparto` (delivery). Instead of importing `reparto`, the chat declares what it needs in its own words:
+| Part | Answers the question | Example |
+|---|---|---|
+| `app/` | What opens and at which address? | The `/carrito` address shows the cart |
+| `composicion/` | Who gives each feature what it asks for? | The cart asks for the stock and the catalog provides it |
+| `features/` | What can the user do? | Add a product to the cart |
+| `platform/` | How is the device or the network used? | Save a text on the device |
+| `shared/` | What works the same on any screen? | A button |
 
-```ts
-// features/chat-consumidor/model/dependencias.ts
-export interface DependenciasChat {
-  pedidoAbierto(pedidoId: string): Promise<boolean>;
-}
+```mermaid
+flowchart TB
+  app[app] --> comp[composicion]
+  app --> feats
+  comp --> feats
+  subgraph feats[features]
+    carrito
+    catalogo
+  end
+  comp --> base
+  feats --> base[platform y shared]
 ```
 
-The composition, which knows both, fulfills that contract with what `reparto` makes public:
+The arrows show who imports whom, and they always go downward. Between two features there are none.
 
-```ts
-// composicion/dependencias.ts
-import { cargarRuta, pedidoAbierto } from '@/features/reparto';
-import type { DependenciasChat } from '@/features/chat-consumidor';
+## 4. How two features collaborate
 
-export const dependenciasChat: DependenciasChat = {
-  async pedidoAbierto(pedidoId) {
-    await cargarRuta();
-    return pedidoAbierto(pedidoId);
-  },
-};
+The cart cannot sell more units than there are, and that data belongs to the catalog. The cart does not import it: it declares what it needs in a **port**, an interface, and the composition provides it.
+
+```mermaid
+flowchart LR
+  carrito -- "declares: stockDe(id)" --> contrato([port])
+  comp[composicion] -- fulfills --> contrato
+  comp -- "uses the public API" --> catalogo
 ```
 
-If `reparto` changes internally tomorrow, the chat doesn't notice. If it's deleted, the only things to fix are the composition and the route that displayed it.
+If the catalog changes inside, the cart doesn't notice. Only the composition needs a review.
 
-## When it's worth it
+## When it pays off
 
-It's worth it when the application has several topics that change for different reasons, or when more than one person or more than one agent works on it at the same time.
+When the application has several topics that change separately, or more than one person or agent works on it. In an application of one or two screens that will not grow, the ports and the composition cost more than they give.
 
-It has a cost: each collaboration between features adds a contract and a line in the composition. In an application with one or two screens that isn't going to grow, that work doesn't pay off.
-
-The [layers](./capas) are explained one by one on their page, the [rules](./reglas) give the reason for each decision, and the [examples](./ejemplos) show the complete code for these pieces.
+Continue with [the layers](./capas), which explains each part with its code. The skill for assistants and the boundary check are in [Get started](./empezar).

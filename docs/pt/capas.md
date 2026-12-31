@@ -1,183 +1,289 @@
 ---
-fuente: 50fbe7d87cc5099d5adb6d154991d484ef699e28
+fuente: 8de0a1ca58c90c727a89df00354771c63648e915
 ---
+
 # As camadas
 
-A arquitetura tem dois cortes. O primeiro separa os **módulos**: a entrada, a composição, as features, a platform e o que é compartilhado. O segundo separa, dentro de cada feature, a **tela**, as **regras** e os **dados**. Nos dois vale o mesmo: uma camada conhece a que está abaixo dela e nunca a que está acima.
+Cada parte tem uma responsabilidade e coisas que não faz. Os exemplos seguem uma única ação, adicionar um produto ao carrinho, de dentro para fora.
 
-O que se ganha é poder responder, antes de mexer em qualquer coisa, o que pode quebrar. Esta página explica o que cada camada faz, o que não faz e como se percebe quando algo ficou na camada errada. Os limites exatos estão nas [regras](./reglas) e o código inteiro, nos [exemplos](./ejemplos).
+## Clean Architecture dentro de cada feature
 
-## Uma ação, de ponta a ponta
+Cada feature tem quatro pastas, e as dependências vão em direção ao domínio. Assim cada uma é testada sozinha.
 
-Quem entrega toca em «Iniciar rota». É isto que acontece:
+```mermaid
+flowchart LR
+  ui --> aplicacion --> dominio
+  infraestructura --> aplicacion
+  infraestructura --> dominio
+  infraestructura --> platform
+```
 
-1. **`ui/`** desativa o botão e chama `iniciarRuta(deps)`. Não pergunta se pode: isso não é com ela.
-2. **`model/`** precisa saber se a localização está ativa. Não sabe ler o GPS, então chama `deps.ubicacionDisponible()`, uma função do seu contrato.
-3. **`composicion/`** já tinha conectado essa função a **`platform/ubicacion`**, que pede a permissão e responde sim ou não.
-4. **`model/`** lê a rota do store e a passa para a regra `iniciarRuta`. Se a rota não tem pedidos ou a localização está desligada, a regra lança o motivo e nada mais é executado.
-5. **`data/`** avisa o backend com `guardarInicio(rutaId)`. Se o servidor responde que ela já estava iniciada, traduz esse código para uma mensagem que se entende.
-6. **`model/`** escreve no store que a rota está ativa e qual é o pedido em andamento.
-7. **`ui/`** estava observando a rota, então se redesenha: o botão passa a dizer «Rota iniciada».
-8. **`composicion/flujos/`** também a observava e inicia o acompanhamento da localização. Nem `reparto` sabe que o acompanhamento existe, nem o acompanhamento sabe quem o iniciou.
+| Pasta | Responsabilidade | É testada |
+|---|---|---|
+| `dominio/` | Decidir o que é permitido | Sem simular nada |
+| `aplicacion/` | Ordenar os passos de cada ação | Com uma infraestrutura falsa |
+| `infraestructura/` | Falar com o servidor ou o dispositivo | Contra um servidor simulado |
+| `ui/` | Mostrar e escutar a pessoa | Com casos de uso falsos |
 
-Se algo falha nos passos 2 a 5, o erro sobe até `ui/`, que mostra a mensagem dele e volta a ativar o botão. Se o que falha é salvar, antes `model/` pede a rota novamente, porque o backend pode tê-la iniciado mesmo assim. O erro só é descartado se a sessão mudou ou se a rota recarregada já está iniciada.
+O caso de uso não importa a infraestrutura: declara uma interface, a **porta**, e a recebe como parâmetro.
+
+## O percurso de uma ação
+
+```mermaid
+sequenceDiagram
+  participant U as ui
+  participant A as aplicacion
+  participant D as dominio
+  participant I as infraestructura
+  participant C as composicion
+  U->>A: agregarProducto(id)
+  A->>C: stockDe(id), por uma porta
+  C-->>A: 3 unidades
+  A->>D: agregar(items, id, 3)
+  D-->>A: itens novos
+  A->>I: guardar(items), por uma porta
+  I-->>A: salvo
+  A-->>U: o carrinho mudou
+```
 
 ## Dentro de uma feature
 
-### `ui/`: o que se vê e se toca
+### `dominio/`: as decisões
 
-Desenha o que `model/` lhe conta e o avisa do que o usuário fez. É a única camada que conhece o framework de interface.
-
-Guarda o estado que morre com a tela: o texto pela metade, a aba escolhida, se o botão está esperando uma resposta. Se outra tela precisa desse dado, ele já não é da tela e passa para `model/`.
-
-Esta versão funciona no primeiro dia e mistura três camadas:
+Tipos e funções puras: recebem dados e devolvem um resultado ou explicam por que não é possível. Não importam nada de fora.
 
 ```ts
-// ✗ features/reparto/ui/ListaPedidos.ts
-iniciar.onclick = async () => {
-  if (ruta.pedidos.length === 0) return;                    // uma regra, escondida em um botão
-  await fetch(`/routes/${ruta.id}/start`, { method: 'POST' }); // o backend, na tela
-  location.href = `/pedido/${ruta.pedidos[0].id}`;          // o endereço de outra tela
-};
+// features/carrito/dominio/agregar.ts
+export type Item = { productoId: string; cantidad: number };
+
+export function agregar(items: Item[], productoId: string, stock: number): Item[] {
+  const actual = items.find((i) => i.productoId === productoId);
+  const cantidad = (actual?.cantidad ?? 0) + 1;
+  if (cantidad > stock) throw new Error('Não há mais unidades');
+  return [...items.filter((i) => i !== actual), { productoId, cantidad }];
+}
 ```
 
-No dia em que houver outro lugar de onde iniciar a rota, a regra é copiada ou esquecida. Com cada coisa na sua camada, a tela apenas pede e mostra:
+A mesma camada em uma aplicação de consultas médicas:
 
 ```ts
-// ✓ features/reparto/ui/ListaPedidos.ts
-iniciar.onclick = () => {
-  guardando = true; // evita que um segundo toque salve duas vezes
-  errorAlIniciar = '';
-  dibujar();
-  iniciarRuta(deps)
-    .catch((e: Error) => { errorAlIniciar = e.message; })
-    .finally(() => {
-      guardando = false;
-      dibujar();
-    });
-};
+// features/reservas/dominio/cancelar.ts
+export function puedeCancelar(horasHastaElTurno: number): void {
+  if (horasHastaElTurno < 24) throw new Error('Cancele com um dia de antecedência');
+}
 ```
 
-### `model/`: o que a aplicação decide
+Não vai aqui: chamar o servidor, mostrar uma mensagem nem saber qual tela está aberta.
 
-É a parte que continuaria sendo verdadeira se amanhã a tela e o servidor mudassem. Dentro há quatro coisas diferentes:
+### `aplicacion/`: os passos de cada ação
 
-| Arquivo | O que tem | Exemplo |
-|---|---|---|
-| `reglas.ts` | Decisões, como funções puras: recebem dados e devolvem um resultado ou lançam o motivo | Não se inicia uma rota sem pedidos |
-| `reparto.ts` | Casos de uso: a ordem em que se pergunta, se valida, se salva e se avisa | `iniciarRuta`, `cargarRuta` |
-| `reparto.ts` | O store, que é privado, e as funções para observá-lo | `observarRuta` |
-| `dependencias.ts` | O contrato: o que a feature precisa e não consegue fazer sozinha | `ubicacionDisponible()` |
-
-A diferença entre uma regra e um caso de uso é que a regra não espera nada. Não há rede, nem GPS, nem relógio: se precisa de um dado de fora, recebe-o já resolvido. Por isso é testada com duas linhas e sem simular nada:
+Primeiro as portas: o que a feature precisa e não consegue resolver sozinha, nas suas próprias palavras.
 
 ```ts
-test('não inicia a rota sem localização', () => {
-  assert.throws(() => iniciarRuta(ruta, false), /localização/);
+// features/carrito/aplicacion/puertos.ts
+import type { Item } from '../dominio/agregar';
+
+/** Cumprida por infraestructura/, desta mesma feature. */
+export interface RepositorioCarrito {
+  guardar(items: Item[]): Promise<void>;
+}
+
+/** Cumprida pela composição. */
+export interface DependenciasCarrito {
+  stockDe(productoId: string): Promise<number>;
+}
+```
+
+Depois o caso de uso: pede o que falta, deixa o domínio decidir e salva. Não decide nada por conta própria.
+
+```ts
+// features/carrito/aplicacion/casos-de-uso/agregarProducto.ts
+import type { Store } from '@/shared/estado';
+import { agregar, type Item } from '../../dominio/agregar.ts';
+import type { DependenciasCarrito, RepositorioCarrito } from '../puertos';
+
+export function crearAgregarProducto(repositorio: RepositorioCarrito, items: Store<Item[]>) {
+  return async (productoId: string, deps: DependenciasCarrito) => {
+    const stock = await deps.stockDe(productoId);
+    const nuevos = agregar(items.leer(), productoId, stock); // lido depois da espera
+    await repositorio.guardar(nuevos);
+    items.escribir(nuevos);
+  };
+}
+```
+
+Como recebe o repositório, é testado sem rede:
+
+```ts
+// features/carrito/aplicacion/casos-de-uso/agregarProducto.test.ts
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { crearStore } from '../../../../shared/estado/index.ts';
+import { crearAgregarProducto } from './agregarProducto.ts';
+
+test('não salva sem estoque', async () => {
+  let guardados = 0;
+  const agregar = crearAgregarProducto({ guardar: async () => { guardados++; } }, crearStore([]));
+  await assert.rejects(agregar('p1', { stockDe: async () => 0 }), /Não há/);
+  assert.equal(guardados, 0);
 });
 ```
 
-O caso de uso não decide, coordena. Seu valor está na ordem: primeiro espera o que precisa, depois lê o store, valida, salva e só então escreve. Ler o store antes de esperar parece a mesma coisa, mas usa uma rota que pode ter mudado no meio.
+É a versão curta: o que fazer se salvar falha ou há dois toques seguidos está nas [regras](./reglas).
 
-### `data/`: o idioma dos outros
+Não vai aqui: o `fetch`, os nomes que o backend usa nem nada da tela.
 
-Traduz entre o mundo de fora e o da feature. O backend manda `route_id`, `STARTED` e `stops`; a feature fala de `id`, `activa` e `pedidos`. A tradução acontece aqui, uma única vez:
+### `infraestructura/`: a conversa com o lado de fora
+
+Cumpre as portas da sua feature. Fala com o servidor ou o dispositivo e traduz nomes, formatos e erros.
 
 ```ts
-// features/reparto/data/rutas.ts
-return {
-  id: dto.route_id,
-  activa: dto.status === 'STARTED',
-  pedidos: dto.stops.map((parada) => ({ id: parada.order_id, direccion: parada.address })),
-  pedidoEnCursoId: dto.current_order_id,
+// features/carrito/infraestructura/api/repositorioCarrito.ts
+import { pedir } from '@/platform/red';
+import type { RepositorioCarrito } from '../../aplicacion/puertos';
+
+export const repositorioCarrito: RepositorioCarrito = {
+  async guardar(items) {
+    const cuerpo = items.map((i) => ({ product_id: i.productoId, qty: i.cantidad }));
+    await pedir('POST', '/cart', cuerpo).catch(() => {
+      throw new Error('Não foi possível salvar o carrinho');
+    });
+  },
 };
 ```
 
-Se o backend troca `stops` por `deliveries`, corrige-se essa linha. Sem esta camada, a mudança aparece em cada tela que usava `stops`.
+Não vai aqui: decidir o que é permitido.
 
-Também traduz os erros. Um 409 não diz nada a quem entrega; «A rota já foi iniciada», sim. E não toma decisões: se um dado vem estranho, ela o converte ou falha, mas não resolve o que fazer com ele.
+Não é o mesmo que `platform/`: `infraestructura/` é de uma única feature e sabe o que se salva; `platform/` é usada por todas e só sabe como se envia.
 
-## Entre módulos
+### `ui/`: o que se vê e se toca
 
-### `app/`: a tomada
-
-É o que inicia a aplicação. Tem uma rota por tela, e cada rota faz uma única coisa: junta a tela com as suas dependências.
+Mostra o que acontece e avisa o que a pessoa fez. É a única camada que conhece o framework de interface; aqui se usa o navegador sem nenhum.
 
 ```ts
-// app/pedido.ts
-export const abrirRutaPedido = (raiz: HTMLElement, datos: { id: string }) =>
-  DetallePedido(raiz, { pedidoId: datos.id, deps: dependenciasReparto });
+// features/carrito/ui/componentes/BotonAgregar.ts
+export function BotonAgregar(raiz: HTMLElement, alAgregar: () => Promise<void>) {
+  const boton = document.createElement('button');
+  const aviso = document.createElement('p');
+  aviso.role = 'alert';
+  boton.textContent = 'Adicionar ao carrinho';
+  boton.onclick = () => {
+    boton.disabled = true; // evita salvar duas vezes
+    aviso.textContent = '';
+    alAgregar()
+      .catch((e: Error) => { aviso.textContent = e.message; })
+      .finally(() => { boton.disabled = false; });
+  };
+  raiz.append(boton, aviso);
+}
 ```
 
-Também inicia, uma única vez, o que vive mais que uma tela: a sessão e os fluxos. Se uma rota tem um `if` do negócio ou pede dados, esse código é de uma feature.
+Não vai aqui: a regra do estoque, a requisição ao servidor nem a navegação.
 
-### `composicion/`: o único que conhece todos
+### `index.ts`: a API pública
 
-Tem três trabalhos. **Cumpre contratos**: o chat pede `pedidoAbierto(pedidoId)` e a composição lhe dá a função de `reparto`. **Coordena fluxos**: quando a rota é ativada, inicia o acompanhamento. **Distribui a sessão**: passa o token para a rede, carrega na entrada o que os fluxos observam e pede a cada feature que se esvazie quando a sessão termina.
-
-Aqui se decide quem fala com quem, nunca o que é permitido:
+A porta de entrada da feature e o único lugar que junta as suas camadas. O que não está aqui é privado: ninguém de fora vê o repositório nem o estado.
 
 ```ts
-// ✗ a composição decide uma regra de reparto
-pedidoAbierto: async (id) => {
-  const ruta = await obtenerRuta();
-  return ruta.activa && ruta.pedidoEnCursoId === id && !ruta.pausada;
-},
+// features/carrito/index.ts
+import { crearStore } from '@/shared/estado';
+import { crearAgregarProducto } from './aplicacion/casos-de-uso/agregarProducto';
+import type { DependenciasCarrito } from './aplicacion/puertos';
+import type { Item } from './dominio/agregar';
+import { repositorioCarrito } from './infraestructura/api/repositorioCarrito';
+import { BotonAgregar } from './ui/componentes/BotonAgregar';
 
-// ✓ a regra fica em reparto e a composição apenas conecta
-pedidoAbierto: async (id) => {
-  await cargarRuta();
-  return pedidoAbierto(id);
-},
+const items = crearStore<Item[]>([]);
+const agregarProducto = crearAgregarProducto(repositorioCarrito, items);
+
+export const mostrarBotonAgregar = (raiz: HTMLElement, productoId: string, deps: DependenciasCarrito) =>
+  BotonAgregar(raiz, () => agregarProducto(productoId, deps));
+export const vaciarCarrito = () => items.escribir([]);
+export type { DependenciasCarrito } from './aplicacion/puertos';
 ```
 
-É normal que este módulo mude com frequência e que seja chato de ler. Se ficar interessante, tem algo que não é dele.
+## Em volta das features
 
-### `platform/`: como se faz
+### `composicion/`: quem fala com quem
 
-Encapsula o que o dispositivo ou o ambiente oferece: o GPS, a rede, a câmera, a navegação. Sabe *como* se faz, nunca *para quê*. Percebe-se nos nomes:
+O único lugar que conhece todas as features. Cumpre cada porta com o que outra feature torna público ou com `platform/`.
 
 ```ts
-// ✗ sabe para que a posição é usada
-export function enviarUbicacionDelPedido(pedidoId: string): Promise<void>;
+// composicion/dependencias/index.ts
+import type { DependenciasCarrito } from '@/features/carrito';
+import { consultarStock } from '@/features/catalogo';
 
-// ✓ serve para qualquer aplicação
-export function observarPosicion(alCambiar: (posicion: Posicion) => void): () => void;
+export const dependenciasCarrito: DependenciasCarrito = { stockDe: consultarStock };
 ```
 
-A prova é imaginar o arquivo em uma aplicação de outro ramo. Se fosse preciso mudar algo nele, ele tem negócio dentro.
+```ts
+// composicion/index.ts — o que app/ importa
+export { dependenciasCarrito } from './dependencias';
+```
 
-Costuma ser confundida com `data/`, porque as duas olham para fora. `platform/red` sabe fazer uma requisição e adicionar o token a ela; `data/rutas.ts` sabe que a rota de hoje é pedida em `/routes/today` e o que significa cada campo. Trocar de biblioteca de rede mexe na primeira. Trocar de backend mexe na segunda.
+Quando uma mudança em uma feature precisa provocar algo em outra sem uma tela no meio, se escreve um **fluxo**:
 
-### `shared/`: o que não é de ninguém
+```ts
+// composicion/flujos/vaciarAlPagar.ts
+import { vaciarCarrito } from '@/features/carrito';
+import { observarPagoAprobado } from '@/features/pagos';
 
-Tem duas coisas: componentes visuais sem negócio e um store genérico. Um `Boton` com `variante="peligro"` vai aqui. Um `Boton` com `esCancelacion`, não: cancelar um pedido é de uma feature, mesmo que o botão seja vermelho.
+export const vaciarAlPagar = () => observarPagoAprobado(vaciarCarrito);
+```
 
-É a camada mais fácil de estragar, porque sempre parece um bom lugar para algo que é usado duas vezes. Antes de subir um componente, convém perguntar se os dois usos vão mudar pelo mesmo motivo. Se não, são dois componentes que hoje se parecem.
+Não vai aqui: regras de negócio. Se aparece um `if` sobre o estoque ou o preço, ele pertence a uma feature.
 
-## Onde vive cada estado
+### `app/`: a entrada
 
-| O dado | Onde vive | Por quê |
+Inicia a aplicação, inicia os fluxos e define o que se mostra em cada endereço.
+
+```ts
+// app/rutas/producto.ts
+import { dependenciasCarrito } from '@/composicion';
+import { mostrarBotonAgregar } from '@/features/carrito';
+
+export const rutaProducto = (raiz: HTMLElement, id: string) => mostrarBotonAgregar(raiz, id, dependenciasCarrito);
+```
+
+### `platform/`: o técnico
+
+Envolve a rede, o armazenamento, a câmera ou a navegação. Sabe como se faz, nunca para quê.
+
+```ts
+// platform/almacenamiento/index.ts
+export const guardarTexto = (clave: string, valor: string) => localStorage.setItem(clave, valor);
+export const leerTexto = (clave: string) => localStorage.getItem(clave);
+```
+
+### `shared/`: o genérico
+
+Componentes visuais e utilidades com o mesmo significado em toda a aplicação. Um `Boton` vai aqui; um `BotonAgregarAlCarrito` é da sua feature.
+
+## As mesmas camadas em outras aplicações
+
+| Parte | Consultas médicas | Tarefas em equipe |
 |---|---|---|
-| O texto de uma mensagem não enviada | `ui/` | Morre com a tela |
-| A rota do dia | Store em `model/` de `reparto` | Várias telas a usam e tem uma única dona |
-| Se o chat pode enviar | Em nenhum lugar do chat | É de `reparto`: o chat pede por contrato, não guarda uma cópia |
-| O token | `platform/red`, colocado pela composição | Todas as requisições precisam dele e nenhuma feature |
+| Feature | `reservas` | `tareas` |
+| Regra | Não se cancela com menos de um dia de antecedência | Não se fecha uma tarefa com subtarefas abertas |
+| Caso de uso | Reservar uma consulta | Atribuir uma tarefa |
+| Porta | `horarioLibre(medicoId, hora)`, cumprida por `agenda` | `esMiembro(usuarioId)`, cumprida por `equipo` |
+| Estado | As consultas do paciente | As tarefas do quadro |
+| `infraestructura/` | Traduz a consulta que o servidor devolve | Guarda uma cópia para usar sem conexão |
+| `platform/` | Notificações | Armazenamento |
+| Fluxo | Ao reservar, programar o lembrete | Ao atribuir, avisar a pessoa |
 
-## Sinais de que algo está na camada errada
+## Onde coloco isto
 
-| O que você percebe | O que aconteceu | Para onde vai |
-|---|---|---|
-| Para testar uma regra é preciso simular a rede ou montar a tela | A regra está dentro de `ui/` ou misturada em um caso de uso | `model/reglas.ts` |
-| O backend renomeia um campo e uma tela quebra | O dado chegou até a tela sem ser traduzido | `data/` |
-| A mesma condição aparece em duas telas | É uma regra sem lugar próprio | `model/reglas.ts` |
-| Uma função de `platform/` recebe um `pedidoId` | A capacidade aprendeu negócio | `data/` da feature |
-| Um componente de `shared/ui` ganha uma opção para cada tela que o usa | Não era compartilhado | De volta para cada feature |
-| A composição calcula algo | Há uma regra fora da sua feature | `model/` da feature dona |
-| Duas features pedem coisas uma à outra nos dois sentidos | Pode ser que sejam uma só | Uni-las ou mover o conceito para uma |
+| Se é | Vai em |
+|---|---|
+| Uma decisão do negócio | `features/<x>/dominio/` |
+| A ordem dos passos de uma ação | `features/<x>/aplicacion/casos-de-uso/` |
+| Algo que preciso de fora | `features/<x>/aplicacion/puertos.ts` |
+| Um dado compartilhado entre telas | `features/<x>/aplicacion/` |
+| Falar com o servidor | `features/<x>/infraestructura/` |
+| Uma tela ou um componente próprio | `features/<x>/ui/` |
+| Conectar duas features | `composicion/` |
+| Usar uma capacidade do dispositivo | `platform/` |
+| Algo visual sem palavras do negócio, usado por duas features | `shared/ui/` |
 
-## Quantas camadas são necessárias
-
-As que tiverem algo dentro. Uma feature que só mostra texto é `index.ts` e `ui/`. Uma que não compartilha estado entre telas não tem store. Criar as três pastas por via das dúvidas soma arquivos que só passam dados de uma mão para a outra.
-
-A ordem importa mais que a quantidade: convém começar pela regra e seu teste, porque isso obriga a dizer o que a feature decide antes de pensar em como ela se parece.
+Os limites exatos estão nas [regras](./reglas) e um caso completo, nos [exemplos](./ejemplos).

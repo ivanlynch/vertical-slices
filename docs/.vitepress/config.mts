@@ -1,5 +1,4 @@
-import { type DefaultTheme } from 'vitepress';
-import { withMermaid } from 'vitepress-plugin-mermaid';
+import { defineConfig, type DefaultTheme } from 'vitepress';
 
 const menu = (base: string, [introduccion, capas, empezar, reglas, ejemplos]: string[]): DefaultTheme.Config => ({
   nav: [
@@ -17,7 +16,7 @@ const menu = (base: string, [introduccion, capas, empezar, reglas, ejemplos]: st
   ],
 });
 
-export default withMermaid({
+export default defineConfig({
   title: 'Vertical slices',
   cleanUrls: true,
   head: [['link', { rel: 'icon', type: 'image/svg+xml', href: '/logo.svg' }]],
@@ -28,6 +27,33 @@ export default withMermaid({
       description: 'Una arquitectura para aplicaciones con interfaz, organizada por lo que el usuario hace. No depende de ningún framework.',
       themeConfig: {
         ...menu('', ['Introducción', 'Capas', 'Empezar', 'Reglas', 'Ejemplos']),
+        nav: [
+          { text: 'Arquitecturas comunes', link: '/arquitecturas/' },
+          { text: 'Vertical slices', link: '/introduccion' },
+        ],
+        sidebar: [
+          {
+            text: 'Arquitecturas comunes',
+            items: [
+              { text: 'Comparación', link: '/arquitecturas/' },
+              { text: 'Proyectos antiguos', link: '/arquitecturas/antiguos' },
+              { text: 'Expo', link: '/arquitecturas/expo' },
+              { text: 'Ignite', link: '/arquitecturas/ignite' },
+              { text: 'bulletproof-react', link: '/arquitecturas/bulletproof-react' },
+              { text: 'Feature-Sliced Design', link: '/arquitecturas/feature-sliced' },
+            ],
+          },
+          {
+            text: 'Vertical slices',
+            items: [
+              { text: 'Introducción', link: '/introduccion' },
+              { text: 'Capas', link: '/capas' },
+              { text: 'Empezar', link: '/empezar' },
+              { text: 'Reglas', link: '/reglas' },
+              { text: 'Ejemplos', link: '/ejemplos' },
+            ],
+          },
+        ],
         outline: { level: [2, 3], label: 'En esta página' },
         docFooter: { prev: 'Anterior', next: 'Siguiente' },
         langMenuLabel: 'Cambiar idioma',

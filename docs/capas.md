@@ -2,17 +2,19 @@
 
 Cada parte tiene una responsabilidad y cosas que no hace. Los ejemplos siguen una sola acción, agregar un producto al carrito, de adentro hacia afuera.
 
-## Clean Architecture dentro de cada feature
+## Las cuatro carpetas de una feature
 
-Cada feature tiene cuatro carpetas, y las dependencias van hacia el dominio. Así cada una se prueba sola.
+Cada flecha se lee «usa».
 
-```mermaid
-flowchart LR
-  ui --> aplicacion --> dominio
-  infraestructura --> aplicacion
-  infraestructura --> dominio
-  infraestructura --> platform
-```
+<div class="capas angosta">
+  <div class="caja"><b>ui/</b>Las pantallas.</div>
+  <div class="flecha">↓ usa</div>
+  <div class="caja"><b>aplicacion/</b>Los pasos de cada acción.</div>
+  <div class="flecha">↓ usa</div>
+  <div class="caja feature"><b>dominio/</b>Las reglas del negocio.</div>
+  <div class="flecha">↑ usa</div>
+  <div class="caja"><b>infraestructura/</b>La conexión con el servidor o el dispositivo.</div>
+</div>
 
 | Carpeta | Responsabilidad | Se prueba |
 |---|---|---|
@@ -21,26 +23,7 @@ flowchart LR
 | `infraestructura/` | Hablar con el servidor o el dispositivo | Contra un servidor simulado |
 | `ui/` | Mostrar y escuchar a la persona | Con casos de uso falsos |
 
-El caso de uso no importa la infraestructura: declara una interfaz, el **puerto**, y la recibe como parámetro.
-
-## El recorrido de una acción
-
-```mermaid
-sequenceDiagram
-  participant U as ui
-  participant A as aplicacion
-  participant D as dominio
-  participant I as infraestructura
-  participant C as composicion
-  U->>A: agregarProducto(id)
-  A->>C: stockDe(id), por un puerto
-  C-->>A: 3 unidades
-  A->>D: agregar(items, id, 3)
-  D-->>A: items nuevos
-  A->>I: guardar(items), por un puerto
-  I-->>A: guardado
-  A-->>U: el carrito cambió
-```
+Un **caso de uso** es la función que ordena los pasos de una acción, como «agregar al carrito». No usa `infraestructura/`: declara lo que necesita en una interfaz, el **puerto**, y la recibe como parámetro. Así, `infraestructura/` es la única que además usa `aplicacion/`, solo para saber qué tiene que cumplir.
 
 ## Dentro de una feature
 
@@ -254,6 +237,16 @@ export const leerTexto = (clave: string) => localStorage.getItem(clave);
 ### `shared/`: lo genérico
 
 Componentes visuales y utilidades con el mismo significado en toda la aplicación. Un `Boton` va acá; un `BotonAgregarAlCarrito` es de su feature.
+
+## Todo junto
+
+Lo que pasa cuando alguien toca «Agregar al carrito»:
+
+1. **`ui/`** desactiva el botón y llama al caso de uso.
+2. **`aplicacion/`** pide el stock por un puerto. **`composicion/`** lo había conectado con el catálogo, que responde «3».
+3. **`dominio/`** decide: si todavía entra otra unidad, devuelve el carrito nuevo. Si no, explica por qué.
+4. **`aplicacion/`** pide guardarlo por otro puerto, que cumple **`infraestructura/`**.
+5. Con el guardado confirmado, **`aplicacion/`** actualiza lo que recuerda y **`ui/`** vuelve a activar el botón.
 
 ## Las mismas capas en otras aplicaciones
 

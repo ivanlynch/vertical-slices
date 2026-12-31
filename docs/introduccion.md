@@ -1,36 +1,35 @@
 # Introducción
 
-Esta página explica la arquitectura desde cero, en cuatro pasos: el problema, la idea, cómo se ordena el proyecto y cómo se conectan las partes. No hace falta conocer ningún framework.
+Vertical slices es una forma de ordenar el código de una aplicación con pantallas. Esta página la explica desde cero, con un ejemplo: una tienda.
 
 ## 1. El problema
 
-Muchos proyectos se ordenan por tipo de archivo: las pantallas en una carpeta, los servicios en otra y el estado en otra. Para agregar un cupón de descuento a una tienda hay que tocar las tres, y nada indica qué otra cosa usa esos mismos archivos.
+Muchos proyectos se ordenan por tipo de archivo. Las pantallas van en una carpeta, lo que la aplicación recuerda (el estado) en otra y las llamadas al servidor en otra.
 
-```mermaid
-flowchart TB
-  subgraph pantallas
-    P1[carrito]
-    P2[catálogo]
-  end
-  subgraph servicios
-    S1[carrito]
-    S2[catálogo]
-  end
-  subgraph estado
-    E1[carrito]
-    E2[catálogo]
-  end
-  P1 --> E1 --> S1
-  P2 --> E2 --> S2
-  P1 -.-> S2
-  E2 -.-> E1
-```
+Querés agregar un cupón de descuento al carrito. Lo resaltado es lo que tenés que tocar:
 
-Las líneas punteadas son atajos que nadie prohíbe. Con el tiempo hay tantos que un cambio en el catálogo rompe el carrito.
+<div class="capas">
+  <div class="fila">
+    <div class="caja"><b>pantallas/</b><span class="toca">carrito</span><span>catálogo</span></div>
+    <div class="caja"><b>estado/</b><span class="toca">carrito</span><span>catálogo</span></div>
+    <div class="caja"><b>servicios/</b><span class="toca">carrito</span><span>catálogo</span></div>
+  </div>
+</div>
+
+Un solo cambio queda repartido en tres carpetas, mezclado con cosas que no tienen que ver.
 
 ## 2. La idea
 
-Ordenar primero por **lo que el usuario hace** y recién después por tipo de archivo. Cada tema es una **feature**: una carpeta con sus pantallas, sus reglas, su estado y sus datos.
+Ordenar primero por **lo que el usuario hace**. Los mismos archivos, agrupados de otra manera:
+
+<div class="capas">
+  <div class="fila">
+    <div class="caja toca-caja"><b>carrito/</b><span>pantallas</span><span>estado</span><span>servicios</span></div>
+    <div class="caja"><b>catalogo/</b><span>pantallas</span><span>estado</span><span>servicios</span></div>
+  </div>
+</div>
+
+El cupón ahora se agrega en una sola carpeta. Cada una de estas carpetas es una **feature**.
 
 | Aplicación | Features posibles |
 |---|---|
@@ -38,76 +37,81 @@ Ordenar primero por **lo que el usuario hace** y recién después por tipo de ar
 | Turnos médicos | `agenda`, `reservas`, `historia-clinica` |
 | Tareas en equipo | `tareas`, `comentarios`, `notificaciones` |
 
-Para saber si algo es una feature aparte, preguntá si cambia por sus propios motivos. Las reglas de cobro cambian sin que cambie el catálogo: son dos features.
+## 3. Qué hay dentro de una feature
 
-## 3. Cómo se ordena el proyecto
+Cuatro carpetas, cada una con un solo trabajo. Cada flecha se lee «usa».
+
+<div class="capas angosta">
+  <div class="caja"><b>ui/</b>Las pantallas. «El botón Agregar».</div>
+  <div class="flecha">↓ usa</div>
+  <div class="caja"><b>aplicacion/</b>Los pasos de cada acción. «Consultar el stock, decidir y guardar».</div>
+  <div class="flecha">↓ usa</div>
+  <div class="caja feature"><b>dominio/</b>Las reglas del negocio. «No se vende más de lo que hay».</div>
+  <div class="flecha">↑ usa</div>
+  <div class="caja"><b>infraestructura/</b>La conexión con afuera. «Enviar el carrito al servidor».</div>
+</div>
+
+Las reglas están en el centro y no usan nada de lo demás. Por eso se prueban solas, sin pantalla y sin servidor.
+
+Falta una cosa: `aplicacion/` tiene que guardar, pero no usa `infraestructura/`. En cambio declara lo que necesita, «algo que sepa guardar un carrito», e `infraestructura/` lo cumple. Esa declaración es un **puerto**. Así, para probar los pasos, se le pasa un guardado de mentira.
+
+## 4. Cómo se ayudan dos features
+
+El carrito necesita saber cuánto stock hay, y ese dato es del catálogo. Una feature nunca usa el código de otra. El carrito declara otro puerto, y lo conecta una parte que conoce a las dos: la **composición**.
+
+<div class="capas">
+  <div class="fila">
+    <div class="caja feature"><b>carrito/</b>1. Declara: «necesito el stock».</div>
+    <div class="caja"><b>composicion/</b>2. Le pide el dato al catálogo y se lo entrega al carrito.</div>
+    <div class="caja feature"><b>catalogo/</b>3. Ofrece: «consultar stock».</div>
+  </div>
+</div>
+
+Si el catálogo cambia por dentro, el carrito no se entera.
+
+## 5. El proyecto entero
+
+Cada fila puede usar las de abajo, nunca las de arriba.
+
+<div class="capas">
+  <div class="caja"><b>app/</b>Arranca la aplicación y decide qué pantalla se abre.</div>
+  <div class="flecha">↓</div>
+  <div class="caja"><b>composicion/</b>Conecta las features.</div>
+  <div class="flecha">↓</div>
+  <div class="fila">
+    <div class="caja feature"><b>features/<wbr>carrito</b></div>
+    <div class="caja feature"><b>features/<wbr>catalogo</b></div>
+    <div class="caja feature"><b>features/<wbr>pagos</b></div>
+  </div>
+  <div class="flecha">↓</div>
+  <div class="fila">
+    <div class="caja"><b>platform/</b>Lo técnico que usan todas: red, almacenamiento, cámara.</div>
+    <div class="caja"><b>shared/</b>Lo visual que usan todas: un botón, un campo de texto.</div>
+  </div>
+</div>
+
+Entre las features no hay flechas: no se usan entre sí.
+
+En carpetas queda así. Cada una se crea cuando tiene su primer archivo.
 
 ```text
 src/
-  app/                      # arranca la aplicación y define las rutas
-    rutas/
-  composicion/              # conecta las features entre sí
-    dependencias/
-    flujos/
+  app/
+  composicion/
   features/
     carrito/
-      index.ts              # la API pública: lo único que se importa desde afuera
-      ui/                   # pantallas y componentes
-        pantallas/
-        componentes/
-      aplicacion/           # los pasos de cada acción y sus puertos
-        casos-de-uso/
-        puertos.ts
-      dominio/              # las reglas del negocio
-      infraestructura/      # habla con el servidor o el dispositivo
-        api/
+      index.ts           # lo único visible afuera
+      ui/
+      aplicacion/
+      dominio/
+      infraestructura/
     catalogo/
-  platform/                 # capacidades técnicas: red, almacenamiento, cámara
-  shared/                   # lo visual y lo genérico, sin palabras del negocio
+  platform/
+  shared/
 ```
-
-No se crean carpetas vacías: cada una aparece cuando tiene su primer archivo.
-
-Dentro de cada feature se aplica Clean Architecture: las dependencias van hacia `dominio/`, y por eso cada carpeta se puede probar sola. `infraestructura/` es de una sola feature; `platform/` la usan todas.
-
-| Parte | Responde a la pregunta | Ejemplo |
-|---|---|---|
-| `app/` | ¿Qué se abre y en qué dirección? | La dirección `/carrito` muestra el carrito |
-| `composicion/` | ¿Quién le da a cada feature lo que pide? | El carrito pide el stock y se lo da el catálogo |
-| `features/` | ¿Qué puede hacer el usuario? | Agregar un producto al carrito |
-| `platform/` | ¿Cómo se usa el dispositivo o la red? | Guardar un texto en el dispositivo |
-| `shared/` | ¿Qué sirve igual en cualquier pantalla? | Un botón |
-
-```mermaid
-flowchart TB
-  app[app] --> comp[composicion]
-  app --> feats
-  comp --> feats
-  subgraph feats[features]
-    carrito
-    catalogo
-  end
-  comp --> base
-  feats --> base[platform y shared]
-```
-
-Las flechas muestran quién importa a quién, y siempre van hacia abajo. Entre dos features no hay ninguna.
-
-## 4. Cómo colaboran dos features
-
-El carrito no puede vender más unidades de las que hay, y ese dato es del catálogo. El carrito no lo importa: declara lo que necesita en un **puerto**, una interfaz, y la composición se lo da.
-
-```mermaid
-flowchart LR
-  carrito -- "declara: stockDe(id)" --> contrato([puerto])
-  comp[composicion] -- cumple --> contrato
-  comp -- "usa la API pública" --> catalogo
-```
-
-Si el catálogo cambia por dentro, el carrito no se entera. Solo se revisa la composición.
 
 ## Cuándo conviene
 
-Cuando la aplicación tiene varios temas que cambian por separado, o trabaja en ella más de una persona o más de un agente. En una aplicación de una o dos pantallas que no va a crecer, los puertos y la composición cuestan más de lo que dan.
+Cuando la aplicación tiene varios temas que cambian por separado, o trabaja en ella más de una persona o agente. En una de una o dos pantallas que no va a crecer, cuesta más de lo que da.
 
-Seguí con [las capas](./capas), que explica cada parte con su código. La skill para asistentes y el chequeo de fronteras están en [Empezar](./empezar).
+Seguí con [las capas](./capas), que muestra el código de cada carpeta.

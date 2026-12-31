@@ -9,12 +9,16 @@
   --vp-c-brand-2: #14b8a6;
 }
 
-/* Diagrama de capas de la introducción */
+/* Dibujos de cajas: en filas y columnas, sin líneas que puedan cruzarse */
 .capas { margin: 24px 0; display: grid; gap: 8px; font-size: 14px; line-height: 1.5; }
 .capas .fila { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
 .capas .caja { padding: 12px; border: 1px solid var(--vp-c-divider); border-radius: 8px; background: var(--vp-c-bg-soft); }
 .capas .feature { border-color: var(--vp-c-brand-2); background: var(--vp-c-brand-soft); }
 .capas b { display: block; font-family: var(--vp-font-family-mono); font-size: 13px; overflow-wrap: anywhere; }
+.capas span { display: block; color: var(--vp-c-text-2); }
+.capas .toca { color: var(--vp-c-text-1); font-weight: 600; background: var(--vp-c-brand-soft); border-radius: 4px; padding: 0 4px; }
+.capas .toca-caja { border-color: var(--vp-c-brand-2); background: var(--vp-c-brand-soft); }
+.capas.angosta { max-width: 460px; }
 .capas .flecha { text-align: center; color: var(--vp-c-text-2); line-height: 1; }
 @media (max-width: 480px) {
   .capas .fila .caja { padding: 10px 8px; }

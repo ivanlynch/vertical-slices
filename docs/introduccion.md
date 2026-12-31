@@ -1,8 +1,10 @@
 # Introducción
 
-En un proyecto organizado por tipo de archivo, con todas las pantallas en una carpeta, todos los servicios en otra y todo el estado en otra, un cambio chico toca varias carpetas y no se sabe de antemano qué más se puede romper.
+Vertical slices es una forma de organizar una aplicación con interfaz, web, móvil o de escritorio, según lo que el usuario hace: repartir pedidos, seguir una ubicación o chatear. Cada uno de esos temas es una **feature**, que tiene adentro sus pantallas, sus reglas, su estado y sus datos.
 
-Esta arquitectura corta al revés: cada **feature** es dueña de algo que el usuario hace y tiene adentro todo lo que hace falta para eso. Expone una única API pública, que en JavaScript y TypeScript es su `index.ts`, y nunca importa otra feature.
+Una feature expone una única API pública, que en JavaScript y TypeScript es su `index.ts`, y nunca importa otra feature. Así, un cambio queda en un lugar y se sabe de antemano qué puede romper.
+
+El repositorio trae además una skill para que un asistente de programación [aplique la arquitectura](./empezar) y un script que falla cuando un import cruza una frontera.
 
 ## Las piezas
 

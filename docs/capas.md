@@ -44,6 +44,15 @@ export function agregar(items: Item[], productoId: string, stock: number): Item[
 
 No va acá: llamar al servidor, mostrar un mensaje ni saber qué pantalla está abierta.
 
+La misma capa en una aplicación de turnos médicos:
+
+```ts
+// features/reservas/model/reglas/cancelar.ts
+export function puedeCancelar(horasHastaElTurno: number): void {
+  if (horasHastaElTurno < 24) throw new Error('Se cancela con un día de anticipación');
+}
+```
+
 ### `model/contratos/`: lo que la feature necesita
 
 Lo que no puede resolver sola, escrito con sus propias palabras.
@@ -199,6 +208,19 @@ export const leerTexto = (clave: string) => localStorage.getItem(clave);
 ### `shared/`: lo genérico
 
 Componentes visuales y utilidades con el mismo significado en toda la aplicación. Un `Boton` va acá; un `BotonAgregarAlCarrito` es de su feature.
+
+## Las mismas capas en otras aplicaciones
+
+| Parte | Turnos médicos | Tareas en equipo |
+|---|---|---|
+| Feature | `reservas` | `tareas` |
+| Regla | No se cancela con menos de un día de anticipación | No se cierra una tarea con subtareas abiertas |
+| Caso de uso | Reservar un turno | Asignar una tarea |
+| Contrato | `horarioLibre(medicoId, hora)`, lo cumple `agenda` | `esMiembro(usuarioId)`, lo cumple `equipo` |
+| Estado | Los turnos del paciente | Las tareas del tablero |
+| `data/` | Traduce el turno que devuelve el servidor | Guarda una copia para usar sin conexión |
+| `platform/` | Notificaciones | Almacenamiento |
+| Flujo | Al reservar, programar el recordatorio | Al asignar, avisar a la persona |
 
 ## Dónde pongo esto
 

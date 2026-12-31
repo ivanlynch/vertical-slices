@@ -22,9 +22,9 @@ features:
 
 ## El problema
 
-En muchos proyectos el código se ordena por tipo de archivo: las pantallas en una carpeta, los servicios en otra y el estado en otra. Agregar un dato a un pedido obliga a tocar las tres, y antes de cambiar algo cuesta saber qué más se puede romper.
+En muchos proyectos el código se ordena por tipo de archivo: las pantallas en una carpeta, los servicios en otra y el estado en otra. Agregar un cupón de descuento obliga a tocar las tres, y antes de cambiar algo cuesta saber qué más se puede romper.
 
-Acá se ordena por lo que el usuario hace. Todo lo de repartir está en `features/reparto`, todo lo del chat en `features/chat-consumidor`, y ninguna importa a la otra.
+Acá se ordena por lo que el usuario hace. En una tienda, todo lo del carrito está en `features/carrito`, todo lo del catálogo en `features/catalogo`, y ninguna importa a la otra.
 
 ## Qué hace la skill
 

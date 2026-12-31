@@ -1,76 +1,112 @@
 # Introducción
 
-Vertical slices es una forma de organizar una aplicación con interfaz, web, móvil o de escritorio, según lo que el usuario hace: repartir pedidos, seguir una ubicación o chatear. Cada uno de esos temas es una **feature**, que tiene adentro sus pantallas, sus reglas, su estado y sus datos.
+Esta página explica la arquitectura desde cero, en cuatro pasos: el problema, la idea, cómo se ordena el proyecto y cómo se conectan las partes. No hace falta conocer ningún framework.
 
-Una feature expone una única API pública, que en JavaScript y TypeScript es su `index.ts`, y nunca importa otra feature. Así, un cambio queda en un lugar y se sabe de antemano qué puede romper.
+## 1. El problema
 
-El repositorio trae además una skill para que un asistente de programación [aplique la arquitectura](./empezar) y un script que falla cuando un import cruza una frontera.
+Muchos proyectos se ordenan por tipo de archivo: las pantallas en una carpeta, los servicios en otra y el estado en otra. Para agregar un cupón de descuento a una tienda hay que tocar las tres, y nada indica qué otra cosa usa esos mismos archivos.
 
-## Las piezas
+```mermaid
+flowchart TB
+  subgraph pantallas
+    P1[carrito]
+    P2[catálogo]
+  end
+  subgraph servicios
+    S1[carrito]
+    S2[catálogo]
+  end
+  subgraph estado
+    E1[carrito]
+    E2[catálogo]
+  end
+  P1 --> E1 --> S1
+  P2 --> E2 --> S2
+  P1 -.-> S2
+  E2 -.-> E1
+```
 
-<div class="capas">
-  <div class="caja"><b>app/</b>El punto de entrada: arranque, rutas y navegación.</div>
-  <div class="flecha" aria-hidden="true">↓</div>
-  <div class="caja"><b>composicion/</b>El único lugar que conoce a todas las features. Conecta lo que una necesita con lo que otra ofrece.</div>
-  <div class="flecha" aria-hidden="true">↓</div>
-  <div class="fila">
-    <div class="caja feature"><b>features/<wbr>reparto</b>La ruta del día y sus pedidos.</div>
-    <div class="caja feature"><b>features/<wbr>seguimiento</b>La ubicación mientras se reparte.</div>
-    <div class="caja feature"><b>features/<wbr>chat-<wbr>consumidor</b>Los mensajes con quien recibe.</div>
-  </div>
-  <div class="flecha" aria-hidden="true">↓</div>
-  <div class="fila">
-    <div class="caja"><b>platform/</b>Capacidades técnicas, sin negocio: ubicación, red, navegación.</div>
-    <div class="caja"><b>shared/</b>Componentes visuales y un store genérico, sin palabras del negocio.</div>
-  </div>
-</div>
+Las líneas punteadas son atajos que nadie prohíbe. Con el tiempo hay tantos que un cambio en el catálogo rompe el carrito.
 
-Los imports solo van hacia abajo. Entre las features no hay ninguno, ni siquiera de tipos.
+## 2. La idea
 
-## Dentro de una feature
+Ordenar primero por **lo que el usuario hace** y recién después por tipo de archivo. Cada tema es una **feature**: una carpeta con sus pantallas, sus reglas, su estado y sus datos.
+
+| Aplicación | Features posibles |
+|---|---|
+| Tienda | `catalogo`, `carrito`, `pagos` |
+| Turnos médicos | `agenda`, `reservas`, `historia-clinica` |
+| Tareas en equipo | `tareas`, `comentarios`, `notificaciones` |
+
+Para saber si algo es una feature aparte, preguntá si cambia por sus propios motivos. Las reglas de cobro cambian sin que cambie el catálogo: son dos features.
+
+## 3. Cómo se ordena el proyecto
 
 ```text
-features/reparto/
-  index.ts      # lo único que se puede importar desde afuera
-  ui/           # pantallas y componentes propios
-  model/        # reglas puras, casos de uso, estado y contratos
-  data/         # backend y plataforma
+src/
+  app/                      # arranca la aplicación y define las rutas
+    rutas/
+  composicion/              # conecta las features entre sí
+    dependencias/
+    flujos/
+  features/
+    carrito/
+      index.ts              # la API pública: lo único que se importa desde afuera
+      ui/
+        pantallas/
+        componentes/
+      model/
+        reglas/
+        casos-de-uso/
+        estado/
+        contratos/
+      data/
+        api/
+    catalogo/
+  platform/                 # capacidades técnicas: red, almacenamiento, cámara
+  shared/                   # lo visual y lo genérico, sin palabras del negocio
 ```
 
-`ui` usa `model` y `model` usa `data`. El framework de interfaz aparece solo en `ui/`: las reglas y los casos de uso no saben con qué se dibuja la pantalla, y por eso se pueden probar sin ella. La página de [capas](./capas) explica qué hace cada una, con un caso de punta a punta.
+No se crean carpetas vacías: cada una aparece cuando tiene su primer archivo.
 
-## Cómo colaboran dos features
+| Parte | Responde a la pregunta | Ejemplo |
+|---|---|---|
+| `app/` | ¿Qué se abre y en qué dirección? | La dirección `/carrito` muestra el carrito |
+| `composicion/` | ¿Quién le da a cada feature lo que pide? | El carrito pide el stock y se lo da el catálogo |
+| `features/` | ¿Qué puede hacer el usuario? | Agregar un producto al carrito |
+| `platform/` | ¿Cómo se usa el dispositivo o la red? | Guardar un texto en el dispositivo |
+| `shared/` | ¿Qué sirve igual en cualquier pantalla? | Un botón |
 
-El chat solo permite escribir mientras el pedido está abierto, y ese dato es de reparto. En vez de importar reparto, el chat declara lo que necesita con sus propias palabras:
-
-```ts
-// features/chat-consumidor/model/dependencias.ts
-export interface DependenciasChat {
-  pedidoAbierto(pedidoId: string): Promise<boolean>;
-}
+```mermaid
+flowchart TB
+  app[app] --> comp[composicion]
+  app --> feats
+  comp --> feats
+  subgraph feats[features]
+    carrito
+    catalogo
+  end
+  comp --> base
+  feats --> base[platform y shared]
 ```
 
-La composición, que conoce a las dos, cumple ese contrato con lo que reparto hace público:
+Las flechas muestran quién importa a quién, y siempre van hacia abajo. Entre dos features no hay ninguna.
 
-```ts
-// composicion/dependencias.ts
-import { cargarRuta, pedidoAbierto } from '@/features/reparto';
-import type { DependenciasChat } from '@/features/chat-consumidor';
+## 4. Cómo colaboran dos features
 
-export const dependenciasChat: DependenciasChat = {
-  async pedidoAbierto(pedidoId) {
-    await cargarRuta();
-    return pedidoAbierto(pedidoId);
-  },
-};
+El carrito no puede vender más unidades de las que hay, y ese dato es del catálogo. El carrito no lo importa: declara lo que necesita en un **contrato**, y la composición se lo da.
+
+```mermaid
+flowchart LR
+  carrito -- "declara: stockDe(id)" --> contrato([contrato])
+  comp[composicion] -- cumple --> contrato
+  comp -- "usa la API pública" --> catalogo
 ```
 
-Si mañana reparto cambia por dentro, el chat no se entera. Si se borra, lo único que hay que corregir es la composición y la ruta que lo mostraba.
+Si el catálogo cambia por dentro, el carrito no se entera. Solo se revisa la composición.
 
 ## Cuándo conviene
 
-Conviene cuando la aplicación tiene varios temas que cambian por motivos distintos, o cuando trabaja en ella más de una persona o más de un agente a la vez.
+Cuando la aplicación tiene varios temas que cambian por separado, o trabaja en ella más de una persona o más de un agente. En una aplicación de una o dos pantallas que no va a crecer, los contratos y la composición cuestan más de lo que dan.
 
-Tiene un costo: cada colaboración entre features suma un contrato y una línea en la composición. En una aplicación de una o dos pantallas que no va a crecer, ese trabajo no se recupera.
-
-Las [capas](./capas) se explican una por una en su página, las [reglas](./reglas) dicen el porqué de cada decisión y los [ejemplos](./ejemplos) muestran el código completo de estas piezas.
+Seguí con [las capas](./capas), que explica cada parte con su código. La skill para asistentes y el chequeo de fronteras están en [Empezar](./empezar).

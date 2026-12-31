@@ -1,4 +1,5 @@
-import { defineConfig, type DefaultTheme } from 'vitepress';
+import { type DefaultTheme } from 'vitepress';
+import { withMermaid } from 'vitepress-plugin-mermaid';
 
 const menu = (base: string, [introduccion, capas, empezar, reglas, ejemplos]: string[]): DefaultTheme.Config => ({
   nav: [
@@ -16,7 +17,7 @@ const menu = (base: string, [introduccion, capas, empezar, reglas, ejemplos]: st
   ],
 });
 
-export default defineConfig({
+export default withMermaid({
   title: 'Vertical slices',
   cleanUrls: true,
   head: [['link', { rel: 'icon', type: 'image/svg+xml', href: '/logo.svg' }]],

@@ -1,6 +1,6 @@
 # Vertical slices
 
-Una arquitectura para aplicaciones con interfaz, web, móviles o de escritorio, organizada por lo que el usuario hace y no por tipo de archivo. No depende de ningún framework.
+Una arquitectura para aplicaciones con interfaz, web, móviles o de escritorio, organizada por lo que el usuario hace y no por tipo de archivo, con Clean Architecture dentro de cada feature. No depende de ningún framework.
 
 Este repositorio tiene tres cosas:
 

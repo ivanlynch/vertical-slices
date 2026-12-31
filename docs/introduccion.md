@@ -52,15 +52,14 @@ src/
   features/
     carrito/
       index.ts              # la API pública: lo único que se importa desde afuera
-      ui/
+      ui/                   # pantallas y componentes
         pantallas/
         componentes/
-      model/
-        reglas/
+      aplicacion/           # los pasos de cada acción y sus puertos
         casos-de-uso/
-        estado/
-        contratos/
-      data/
+        puertos.ts
+      dominio/              # las reglas del negocio
+      infraestructura/      # habla con el servidor o el dispositivo
         api/
     catalogo/
   platform/                 # capacidades técnicas: red, almacenamiento, cámara
@@ -68,6 +67,8 @@ src/
 ```
 
 No se crean carpetas vacías: cada una aparece cuando tiene su primer archivo.
+
+Dentro de cada feature se aplica Clean Architecture: las dependencias van hacia `dominio/`, y por eso cada carpeta se puede probar sola. `infraestructura/` es de una sola feature; `platform/` la usan todas.
 
 | Parte | Responde a la pregunta | Ejemplo |
 |---|---|---|
@@ -94,11 +95,11 @@ Las flechas muestran quién importa a quién, y siempre van hacia abajo. Entre d
 
 ## 4. Cómo colaboran dos features
 
-El carrito no puede vender más unidades de las que hay, y ese dato es del catálogo. El carrito no lo importa: declara lo que necesita en un **contrato**, y la composición se lo da.
+El carrito no puede vender más unidades de las que hay, y ese dato es del catálogo. El carrito no lo importa: declara lo que necesita en un **puerto**, una interfaz, y la composición se lo da.
 
 ```mermaid
 flowchart LR
-  carrito -- "declara: stockDe(id)" --> contrato([contrato])
+  carrito -- "declara: stockDe(id)" --> contrato([puerto])
   comp[composicion] -- cumple --> contrato
   comp -- "usa la API pública" --> catalogo
 ```
@@ -107,6 +108,6 @@ Si el catálogo cambia por dentro, el carrito no se entera. Solo se revisa la co
 
 ## Cuándo conviene
 
-Cuando la aplicación tiene varios temas que cambian por separado, o trabaja en ella más de una persona o más de un agente. En una aplicación de una o dos pantallas que no va a crecer, los contratos y la composición cuestan más de lo que dan.
+Cuando la aplicación tiene varios temas que cambian por separado, o trabaja en ella más de una persona o más de un agente. En una aplicación de una o dos pantallas que no va a crecer, los puertos y la composición cuestan más de lo que dan.
 
 Seguí con [las capas](./capas), que explica cada parte con su código. La skill para asistentes y el chequeo de fronteras están en [Empezar](./empezar).

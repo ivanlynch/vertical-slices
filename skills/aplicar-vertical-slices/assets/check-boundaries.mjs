@@ -38,6 +38,13 @@ function ubicar(ruta) {
 }
 
 const capa = (resto) => resto.split('/')[0];
+// Dentro de una feature las dependencias van hacia dominio. index.ts, que las conecta, puede importar todas.
+const CAPAS = {
+  dominio: ['dominio'],
+  aplicacion: ['aplicacion', 'dominio'],
+  infraestructura: ['infraestructura', 'dominio', 'aplicacion'],
+  ui: ['ui', 'aplicacion', 'dominio'],
+};
 // La raíz del módulo o su index. Con módulos nativos el import tiene que nombrar el archivo.
 const esIndex = (resto) => /^(index(\.[jt]sx?)?)?$/.test(resto);
 const puede = {
@@ -65,11 +72,11 @@ for (const archivo of archivos(src)) {
   if (!/\.[jt]sx?$/.test(archivo) && !imports.length) continue;
   const origen = ubicar(archivo);
   const capaOrigen = origen.modulo?.startsWith('features/') ? capa(origen.resto) : null; // null fuera de una feature
-  const esReglas = capaOrigen === 'model' && /\/reglas\.[jt]s$/.test(origen.resto);
+  const esDominio = capaOrigen === 'dominio';
   if (origen.modulo?.startsWith('features/') && origen.resto) {
     hayFeatures = true;
-    if (!/^(ui|model|data)\/|^index\.[jt]sx?$/.test(origen.resto))
-      errores.push(`${relative(process.cwd(), archivo)}: en una feature solo van index.ts y las capas ui, model y data`);
+    if (!/^(ui|aplicacion|dominio|infraestructura)\/|^index\.[jt]sx?$/.test(origen.resto))
+      errores.push(`${relative(process.cwd(), archivo)}: en una feature solo van index.ts y las capas ui, aplicacion, dominio e infraestructura`);
   }
 
   const jsdoc = [...codigo.matchAll(CADENAS_Y_COMENTARIOS)].filter(([texto]) => texto.startsWith('/**'));
@@ -89,7 +96,7 @@ for (const archivo of archivos(src)) {
       // Un archivo de la carpeta pública no es un paquete. Lo que empieza con la carpeta verificada sí se controla.
       const esPublico = especificador.startsWith('/') && NO_ES_CODIGO.test(especificador) && !especificador.startsWith(`/${carpeta}/`);
       if (OTRO_ALIAS.test(especificador)) error(`usá el alias ${ALIAS} o corregilo en el script`);
-      else if (esReglas) error('reglas solo importa de su propio model');
+      else if (esDominio) error('dominio solo importa de su propio dominio');
       else if (!esPublico && /^(features|shared)\//.test(origen.modulo) && !en(PERMITIDOS) && !(esUi && en(FRAMEWORK_UI)))
         error(
           en(FRAMEWORK_UI)
@@ -103,9 +110,9 @@ for (const archivo of archivos(src)) {
       especificador.startsWith('.') ? resolve(dirname(archivo), especificador) : join(src, especificador.slice(ALIAS.length)),
     );
     const mismoModulo = destino.modulo === origen.modulo;
-    if (esReglas && !(mismoModulo && capa(destino.resto) === 'model')) error('reglas solo importa de su propio model');
+    if (esDominio && !(mismoModulo && capa(destino.resto) === 'dominio')) error('dominio solo importa de su propio dominio');
 
-    if (['model', 'data'].includes(capaOrigen) && destino.modulo === 'shared/ui') error(`${capaOrigen} no importa shared/ui`);
+    if (['aplicacion', 'infraestructura'].includes(capaOrigen) && destino.modulo === 'shared/ui') error(`${capaOrigen} no importa shared/ui`);
 
     if (!destino.modulo) {
       // Por lista de lo que no es código: un punto en el nombre (productos.service) no es una extensión.
@@ -116,15 +123,17 @@ for (const archivo of archivos(src)) {
     }
     if (mismoModulo) {
       if (esIndex(destino.resto)) error('un módulo no se importa a sí mismo por su index (ciclo)');
-      if (capaOrigen === 'ui' && capa(destino.resto) === 'data') error('ui no importa data');
-      if (['model', 'data'].includes(capaOrigen) && capa(destino.resto) === 'ui') error('solo ui y el index importan ui');
-      if (capaOrigen === 'data' && capa(destino.resto) === 'model' && !soloTipo)
-        error('data importa de model solo tipos (import type)');
+      const permitidas = CAPAS[capaOrigen];
+      const hacia = capa(destino.resto);
+      // dominio ya se controló arriba
+      if (permitidas && !esDominio && hacia in CAPAS && !permitidas.includes(hacia)) error(`${capaOrigen} no importa ${hacia}`);
+      if (capaOrigen === 'infraestructura' && hacia === 'aplicacion' && !soloTipo)
+        error('infraestructura importa de aplicacion solo tipos (import type)');
       continue;
     }
     if (!esIndex(destino.resto)) error(`import profundo, usá la API pública de ${destino.modulo}`);
-    if (capaOrigen === 'model' && destino.modulo.startsWith('platform/'))
-      error('model no importa platform, llega por data o por contrato');
+    if (capaOrigen === 'aplicacion' && destino.modulo.startsWith('platform/'))
+      error('aplicacion no importa platform, llega por un puerto');
     if (capaOrigen === 'ui' && destino.modulo.startsWith('platform/')) error('ui no importa platform');
     if (origen.modulo && !puede[capa(origen.modulo)](destino.modulo))
       error(`${capa(origen.modulo)} no puede depender de ${destino.modulo}`);

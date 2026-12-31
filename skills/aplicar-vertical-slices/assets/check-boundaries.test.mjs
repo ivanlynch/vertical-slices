@@ -42,34 +42,36 @@ const prohibidos = [
   ['features/a/ui/x.tsx', "import { niñosPresentes } from '@/features/b';", /features no puede depender de features\/b/],
   ['features/a/ui/x.tsx', "import { nin\u0303osPresentes } from '@/features/b';", /features no puede depender de features\/b/],
   ['features/a/ui/x.tsx', "export { cargarJornada, sesión } from '@/features/b';", /features no puede depender de features\/b/],
-  ['features/a/ui/x.jsx', "import { api } from '../data/api';", /ui no importa data/],
+  ['features/a/ui/x.jsx', "import { api } from '../infraestructura/api';", /ui no importa infraestructura/],
   ['features/a/ui/x.tsx', "import { navegador } from 'marco-navegacion';", /envolvelo en platform/],
   ['features/a/ui/x.tsx', "import { Y } from '..';", /por su index/],
-  ['features/a/model/x.ts', "import { Aviso } from 'marco-nativo';", /envolvelo en platform/],
-  ['features/a/model/x.ts', "import { gps } from '@/platform/gps';", /model no importa platform/],
-  ['features/a/model/x.ts', "import { Y } from '../ui/Y';", /solo ui y el index/],
-  ['features/a/model/reglas.ts', "import { estado } from 'marco';", /reglas solo importa de su propio model/],
-  ['features/a/model/pedidos/reglas.ts', "import { api } from '../../data/api';", /reglas solo importa de su propio model/],
-  ['features/a/data/x.ts', "import * as gps from 'marco-ubicacion';", /envolvelo en platform/],
-  ['features/a/data/x.ts', "import S from '@marco-nativo/almacen';", /envolvelo en platform/],
-  ['features/a/data/x.ts', "import { regla } from '../model/reglas';", /solo tipos/],
-  ['features/a/data/x.ts', "export type X = string\nexport { regla } from '../model/reglas'", /solo tipos/],
-  ['composicion/x.ts', "import { store } from '@/features/a/model/store';", /import profundo/],
+  ['features/a/aplicacion/x.ts', "import { Aviso } from 'marco-nativo';", /envolvelo en platform/],
+  ['features/a/aplicacion/x.ts', "import { gps } from '@/platform/gps';", /aplicacion no importa platform/],
+  ['features/a/aplicacion/x.ts', "import { Y } from '../ui/Y';", /aplicacion no importa ui/],
+  ['features/a/dominio/reglas.ts', "import { estado } from 'marco';", /dominio solo importa de su propio dominio/],
+  ['features/a/dominio/pedidos/regla.ts', "import { api } from '../../infraestructura/api';", /dominio solo importa de su propio dominio/],
+  ['features/a/infraestructura/x.ts', "import * as gps from 'marco-ubicacion';", /envolvelo en platform/],
+  ['features/a/infraestructura/x.ts', "import S from '@marco-nativo/almacen';", /envolvelo en platform/],
+  ['composicion/x.ts', "import { store } from '@/features/a/aplicacion/store';", /import profundo/],
   ['composicion/x.ts', "import x from '@/app';", /composicion no puede depender/],
   ['platform/gps/index.ts', "import { red } from '@/platform/red';", /platform no puede depender/],
   ['shared/ui/x.ts', "import { gps } from '@/platform/gps';", /shared no puede depender/],
   ['components/Viejo.tsx', "import { X } from '@/features/a/ui/X';", /import profundo/],
+  ['features/a/aplicacion/x.ts', "import { repo } from '../infraestructura/repo';", /aplicacion no importa infraestructura/],
+  ['features/a/dominio/x.ts', "import type { P } from '../aplicacion/puertos';", /dominio solo importa de su propio dominio/],
+  ['features/a/infraestructura/x.ts', "import { X } from '../ui/X';", /infraestructura no importa ui/],
+  ['features/a/model/x.ts', '', /capas ui, aplicacion, dominio e infraestructura/],
   ['features/a/ui/x.tsx', "import * as gps from 'marco-ubicacion';", /marco-ubicacion: paquete no permitido ahí: envolvelo en platform/],
   ['features/a/ui/x.tsx', "import { navegacion } from '@marco-navegacion/nativo';", /paquete no permitido ahí/],
-  ['features/a/hooks/x.ts', "import { api } from '../data/api';", /hooks\/x\.ts: .*capas ui, model y data/],
-  ['features/a/x.ts', '', /a\/x\.ts: .*capas ui, model y data/],
-  ['features/a/model/x.ts', "import { Boton } from '@/shared/ui';", /model no importa shared\/ui/],
-  ['features/a/data/x.ts', "import { Boton } from '@/shared/ui';", /data no importa shared\/ui/],
+  ['features/a/hooks/x.ts', "import { api } from '../infraestructura/api';", /hooks\/x\.ts: .*capas ui, aplicacion, dominio e infraestructura/],
+  ['features/a/x.ts', '', /a\/x\.ts: .*capas ui, aplicacion, dominio e infraestructura/],
+  ['features/a/aplicacion/x.ts', "import { Boton } from '@/shared/ui';", /aplicacion no importa shared\/ui/],
+  ['features/a/infraestructura/x.ts', "import { Boton } from '@/shared/ui';", /infraestructura no importa shared\/ui/],
   ['shared/ui/x.ts', "import { navegador } from 'marco-navegacion';", /paquete no permitido ahí/],
-  ['features/a/ui/x.tsx', "import { s } from '~/features/b/model/store';", /usá el alias @\/ o corregilo/],
+  ['features/a/ui/x.tsx', "import { s } from '~/features/b/aplicacion/store';", /usá el alias @\/ o corregilo/],
   ['composicion/x.ts', "import { B } from 'src/features/b';", /usá el alias @\/ o corregilo/],
-  ['features/a/model/x.js', "import { B } from '@/features/b';", /features no puede depender/],
-  ['features/a/model/reglas.js', "const m = require('marco');", /reglas solo importa/],
+  ['features/a/aplicacion/x.js', "import { B } from '@/features/b';", /features no puede depender/],
+  ['features/a/dominio/reglas.js', "const m = require('marco');", /dominio solo importa/],
   ['features/a/ui/x.jsx', "import { navegador } from 'marco-navegacion';", /envolvelo en platform/],
   ['features/a/ui/X.componente', "<script>\nimport { B } from '@/features/b';\n</script>", /a\/ui\/X\.componente → @\/features\/b: features no puede depender/],
   ['features/a/ui/x.tsx', "import {\n  B, // arranca el GPS\n} from '@/features/b';", /features no puede depender de features\/b/],
@@ -80,15 +82,11 @@ const prohibidos = [
   ['features/a/ui/x.tsx', "import { Y } from '../index.jsx';", /por su index/],
   ['features/a/ui/x.tsx', "import { Y } from '../index.tsx';", /por su index/],
   ['features/a/ui/x.tsx', "import { B } from '@/features/b/index.js';", /features no puede depender de features\/b/],
-  ['composicion/x.ts', "import { t } from '@/features/a/model/turnos.js';", /import profundo, usá la API pública de features\/a/],
-  ['features/a/data/x.js', "/** @type {import('../model/reglas.js').Pedido} */\nimport { regla } from '../model/reglas.js';", /solo tipos/],
-  ['features/a/data/x.js', "const glob = 'src/**';\nimport { regla } from '../model/reglas.js';", /solo tipos/],
-  ['features/a/data/x.js', "const glob = `\nsrc/**\n`;\nimport { regla } from '../model/reglas.js';", /solo tipos/],
-  ['features/a/data/x.js', "// ver src/**\nimport { regla } from '../model/reglas.js';", /solo tipos/],
-  ['features/a/model/x.js', "/** @typedef {import('@/features/b').B} B */", /features no puede depender/],
+  ['composicion/x.ts', "import { t } from '@/features/a/aplicacion/turnos.js';", /import profundo, usá la API pública de features\/a/],
+  ['features/a/aplicacion/x.js', "/** @typedef {import('@/features/b').B} B */", /features no puede depender/],
   ['app/rutas.ts', "import(/* nombre b */ '@/features/b/ui/B')", /import profundo, usá la API pública de features\/b/],
   ['features/a/ui/X.ts', "import(/* nombre b */ '@/features/b')", /features no puede depender de features\/b/],
-  ['composicion/x.ts', "import { x } from '$features/recepcion/model/recepcion';", /composicion\/x\.ts → \$features\/recepcion\/model\/recepcion: usá el alias @\/ o corregilo en el script/],
+  ['composicion/x.ts', "import { x } from '$features/recepcion/aplicacion/recepcion';", /composicion\/x\.ts → \$features\/recepcion\/aplicacion\/recepcion: usá el alias @\/ o corregilo en el script/],
   ['composicion/x.ts', "import { x } from '$platform/camara';", /composicion\/x\.ts → \$platform\/camara: usá el alias @\/ o corregilo en el script/],
   ['composicion/x.ts', "import { x } from '$shared/ui';", /composicion\/x\.ts → \$shared\/ui: usá el alias @\/ o corregilo en el script/],
   ['composicion/x.ts', "import { x } from '$composicion/sesion';", /composicion\/x\.ts → \$composicion\/sesion: usá el alias @\/ o corregilo en el script/],
@@ -102,11 +100,13 @@ for (const [archivo, codigo, motivo] of prohibidos)
 
 const permitidos = [
   ['composicion/x.ts', "import { Vista } from '@/platform/camara';"],
-  ['features/a/index.ts', "export { X } from './ui/X';\nexport { leer } from './model/x';"],
-  ['features/a/ui/x.tsx', "import { Vista } from 'marco';\nimport { Boton } from '@/shared/ui';\nimport { caso } from '../model/caso';", CON_LISTAS],
-  ['features/a/model/x.ts', "import { crearStore } from '@/shared/estado';\nimport { api } from '../data/api';"],
-  ['features/a/model/reglas.ts', "import type { X } from './tipos';"],
-  ['features/a/data/x.ts', "import { gps } from '@/platform/gps';\nimport type { Pedido } from '../model/reglas';"],
+  ['features/a/index.ts', "export { X } from './ui/X';\nexport { leer } from './aplicacion/x';"],
+  ['features/a/ui/x.tsx', "import { Vista } from 'marco';\nimport { Boton } from '@/shared/ui';\nimport { caso } from '../aplicacion/caso';", CON_LISTAS],
+  ['features/a/aplicacion/x.ts', "import type { Store } from '@/shared/estado';\nimport { regla } from '../dominio/reglas';"],
+  ['features/a/index.ts', "import { repo } from './infraestructura/repo';\nimport { crear } from './aplicacion/casos';"],
+  ['features/a/infraestructura/x.ts', "import { regla } from '../dominio/reglas';\nimport type { Puerto } from '../aplicacion/puertos';"],
+  ['features/a/dominio/reglas.ts', "import type { X } from './tipos';"],
+  ['features/a/infraestructura/x.ts', "import { gps } from '@/platform/gps';\nimport type { Pedido } from '../dominio/reglas';"],
   ['shared/ui/x.ts', "import { crearStore } from '@/shared/estado';"],
   ['composicion/x.ts', "import { navegador } from 'marco-navegacion';\nimport { A } from '@/features/a';"],
   ['app/_layout.tsx', "import '@/global.css';\nimport { deps } from '@/composicion';"],
@@ -119,7 +119,7 @@ const permitidos = [
   ['shared/ui/x.ts', "import { Vista } from 'marco';\nimport x from 'marco/interno';", CON_LISTAS],
   ['shared/ui/x.ts', "import { consultar } from '@marco/consultas';", CON_LISTAS],
   ['features/a/ui/x.tsx', "import { consultar } from '@marco/consultas';\nimport x from '@marco/consultas/interno';", CON_LISTAS],
-  ['features/a/ui/X.componente', "<script>\nimport { caso } from '../model/caso';\nimport { Boton } from '@/shared/ui';\n</script>"],
+  ['features/a/ui/X.componente', "<script>\nimport { caso } from '../aplicacion/caso';\nimport { Boton } from '@/shared/ui';\n</script>"],
   ['features/a/ui/X.componente', "<style>\n@import '@/shared/ui/formulario.css';\n</style>"],
   ['features/a/estilos.css', "@import '@/features/b/estilos.css';"],
   ['features/a/estilos.scss', '@import "marco/estilos";'],
@@ -127,8 +127,8 @@ const permitidos = [
   ['features/a/ui/X.test.componente', "import { B } from '@/features/b';"],
   ['features/a/ui/x.spec.ts', "import { x } from 'paquete-de-pruebas';"],
   ['features/a/logo.svg', '<svg></svg>'],
-  ['features/a/model/x.ts', listaComentada('// arranca el GPS')],
-  ['features/a/model/x.ts', listaComentada('/* arranca el GPS */')],
+  ['features/a/aplicacion/x.ts', listaComentada('// arranca el GPS')],
+  ['features/a/aplicacion/x.ts', listaComentada('/* arranca el GPS */')],
   [
     'composicion/x.ts',
     [
@@ -138,9 +138,9 @@ const permitidos = [
       "import { d } from '@/features/a/index.tsx';",
     ].join('\n'),
   ],
-  ['features/a/data/x.js', "/** @returns {Promise<import('../model/reglas.js').Pedido[]>} */"],
-  ['features/a/data/x.js', "/** @typedef {import('../model/reglas.js').Pedido} Pedido */"],
-  ['features/a/data/x.js', "/** @import { Pedido } from '../model/reglas.js' */"],
+  ['features/a/infraestructura/x.js', "/** @returns {Promise<import('../dominio/reglas.js').Pedido[]>} */"],
+  ['features/a/infraestructura/x.js', "/** @typedef {import('../dominio/reglas.js').Pedido} Pedido */"],
+  ['features/a/infraestructura/x.js', "/** @import { Pedido } from '../dominio/reglas.js' */"],
   ['composicion/x.ts', "import { irA } from '$app/navegacion';"],
   ['features/a/ui/x.ts', "import logo from '/logo.svg';\nimport obra from '@/assets/obra.svg?url';"],
 ];
@@ -151,7 +151,7 @@ for (const [archivo, codigo, script] of permitidos)
     assert.equal(stdout, 'Fronteras OK\n');
   });
 
-for (const archivo of ['features/a/model/x.ts', 'features/a/data/x.ts', 'features/a/index.ts', 'shared/estado/index.ts'])
+for (const archivo of ['features/a/aplicacion/x.ts', 'features/a/infraestructura/x.ts', 'features/a/index.ts', 'shared/estado/index.ts'])
   test(`el framework de interfaz no se importa en ${archivo}`, () => {
     const { status, stderr } = verificar(archivo, "import { x } from 'marco';", { script: CON_LISTAS });
     assert.equal(status, 1);
@@ -210,10 +210,10 @@ test('falla si el alias repite la carpeta verificada', () => {
     for (const carpeta of ['src', 'fuente']) {
       const base = join(raiz, carpeta);
       mkdirSync(join(base, 'features/a'), { recursive: true });
-      writeFileSync(join(base, 'features/a/index.ts'), `import { s } from '@/${carpeta}/features/b/model/store';`);
+      writeFileSync(join(base, 'features/a/index.ts'), `import { s } from '@/${carpeta}/features/b/aplicacion/store';`);
       const { status, stdout, stderr } = correr(base);
       assert.equal(status, 1);
-      assert.match(stderr, new RegExp(`a/index\\.ts → @/${carpeta}/features/b/model/store: .*apuntar a ${carpeta}; importá sin repetir`));
+      assert.match(stderr, new RegExp(`a/index\\.ts → @/${carpeta}/features/b/aplicacion/store: .*apuntar a ${carpeta}; importá sin repetir`));
       assert.equal(stdout, '');
     }
   } finally {
@@ -227,7 +227,7 @@ test('una ruta absoluta no saltea las fronteras', () => {
     for (const [i, [archivo, ruta]] of [
       ['features/a/ui/x.ts', '/src/features/b/index.ts'],
       ['features/a/ui/x.ts', '/src/features/b/ui/foto.svg'],
-      ['features/a/model/reglas.ts', '/logo.svg'],
+      ['features/a/dominio/reglas.ts', '/logo.svg'],
     ].entries()) {
       const base = join(raiz, `${i}`, 'src');
       mkdirSync(dirname(join(base, archivo)), { recursive: true });
@@ -258,7 +258,7 @@ assert.match(windows, /const \{ relative \} = win32;/);
 writeFileSync(EN_WINDOWS, windows);
 
 test('en Windows acepta el código correcto', () => {
-  const { status, stdout } = verificar('features/a/ui/x.tsx', "import { caso } from '../model/caso';", { script: EN_WINDOWS });
+  const { status, stdout } = verificar('features/a/ui/x.tsx', "import { caso } from '../aplicacion/caso';", { script: EN_WINDOWS });
   assert.equal(status, 0);
   assert.equal(stdout, 'Fronteras OK\n');
 });

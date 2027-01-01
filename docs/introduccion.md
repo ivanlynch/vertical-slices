@@ -2,21 +2,21 @@
 
 Vertical slices es una forma de ordenar el código de una aplicación con pantallas. Parte del orden que ya conocés y le agrega lo que falta cuando el proyecto crece. El ejemplo es una tienda.
 
-## 1. Cómo empieza un proyecto
+## 1. Orden por tipo de archivo
 
 Las plantillas ordenan por tipo de archivo. La de [Expo](https://docs.expo.dev/router/reference/src-directory/), por ejemplo, trae esto:
 
 ```text
 src/
-  app/            # las rutas
-  components/     # las piezas visuales
+  app/          # las rutas
+  components/   # las piezas visuales
   constants/
-  hooks/          # la lógica que usan las piezas
+  hooks/        # la lógica de las piezas
 ```
 
 Para empezar está bien: es poco código y todo se encuentra rápido.
 
-## 2. Qué pasa cuando crece
+## 2. Problema al crecer
 
 Querés agregar un cupón de descuento al carrito. Lo resaltado es lo que tenés que tocar:
 
@@ -30,19 +30,19 @@ Querés agregar un cupón de descuento al carrito. Lo resaltado es lo que tenés
 
 Un solo cambio queda repartido en tres carpetas, mezclado con cosas que no tienen que ver.
 
-## 3. Agrupar por tema
+## 3. Orden por feature
 
 La respuesta conocida es agrupar por **lo que el usuario hace**. Cada grupo es una **feature**. [bulletproof-react](https://github.com/alan2207/bulletproof-react/blob/master/docs/project-structure.md) lo propone así:
 
 ```text
 src/
-  app/              # rutas y armado de la aplicación
-  components/       # lo compartido
+  app/          # rutas y armado
+  components/   # lo compartido
   hooks/
   lib/
   features/
     carrito/
-      api/          # pedidos al servidor
+      api/      # pedidos al servidor
       components/
       hooks/
     catalogo/
@@ -50,7 +50,7 @@ src/
 
 El cupón ahora se agrega dentro de `carrito/`. Además, pide que una feature no use el código de otra y que se junten en `app/`. Vertical slices conserva todo esto.
 
-## 4. Dónde van las reglas
+## 4. Las reglas: `logica/`
 
 «El cupón no vale para compras chicas» es una regla de la tienda. La guía de bulletproof-react no define una carpeta para las reglas ni para los pasos de cada acción, así que suelen terminar dentro de un componente o de un hook. Para probarlas ahí hay que montar la pantalla o simular el servidor.
 
@@ -59,10 +59,10 @@ Vertical slices agrega `logica/`:
 ```text
 features/
   carrito/
-    api/            # pedidos al servidor
-    components/     # pantallas y piezas
-    hooks/          # conectan la pantalla con la lógica
-    logica/         # reglas y pasos de cada acción
+    api/          # pedidos al servidor
+    components/   # pantallas y piezas
+    hooks/        # unen pantalla y lógica
+    logica/       # reglas y pasos
 ```
 
 El código de `logica/` no conoce la pantalla ni la red. Lo que necesita de afuera lo recibe como parámetro:
@@ -71,7 +71,7 @@ El código de `logica/` no conoce la pantalla ni la red. Lo que necesita de afue
 export async function aplicarCupon(
   total: number,
   codigo: string,
-  buscar: (codigo: string) => Promise<number>,
+  buscar: (c: string) => Promise<number>,
 ) {
   if (total < 1000) return total
   return total - (await buscar(codigo))
@@ -81,17 +81,18 @@ export async function aplicarCupon(
 El hook le pasa la función de `api/`. La prueba le pasa una de mentira, y la regla se prueba sola:
 
 ```ts
-// compra chica: el cupón no vale y devuelve 500
-await aplicarCupon(500, 'VERANO', async () => 100)
+// compra chica: no vale, devuelve 500
+const falso = async () => 100
+await aplicarCupon(500, 'VERANO', falso)
 ```
 
-## 5. Qué se usa desde afuera
+## 5. Acceso desde afuera: `index.ts`
 
 bulletproof-react recomienda importar cada archivo directamente. Así, cualquier archivo de una feature se puede usar desde `app/`, y moverlo puede romper a quien lo usaba.
 
 Vertical slices agrega un `index.ts` por feature, con lo único que se puede usar desde afuera. Lo demás se cambia con libertad. El costo: con algunas herramientas de armado, como Vite, estos archivos pueden agrandar la aplicación. Por eso bulletproof-react los desaconseja.
 
-## 6. Cuando una feature necesita a otra
+## 6. Dependencias entre features
 
 El carrito necesita saber el stock, que es del catálogo. El carrito no lo importa: lo pide como parámetro, igual que en el paso 4. `app/`, que conoce a las dos, se lo entrega.
 
@@ -103,7 +104,7 @@ El carrito necesita saber el stock, que es del catálogo. El carrito no lo impor
   </div>
 </div>
 
-## Cuándo conviene
+## Cuándo usarla
 
 Cuando la aplicación tiene varios temas que cambian por separado, o trabaja en ella más de una persona o agente. En una de una o dos pantallas que no va a crecer, alcanza con el orden de la plantilla.
 

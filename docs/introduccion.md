@@ -8,10 +8,10 @@ Las plantillas ordenan por tipo de archivo. La de [Expo](https://docs.expo.dev/r
 
 ```text
 src/
-  app/            # las rutas
-  components/     # las piezas visuales
+  app/          # las rutas
+  components/   # las piezas visuales
   constants/
-  hooks/          # la lógica que usan las piezas
+  hooks/        # la lógica de las piezas
 ```
 
 Para empezar está bien: es poco código y todo se encuentra rápido.
@@ -36,13 +36,13 @@ La respuesta conocida es agrupar por **lo que el usuario hace**. Cada grupo es u
 
 ```text
 src/
-  app/              # rutas y armado de la aplicación
-  components/       # lo compartido
+  app/          # rutas y armado
+  components/   # lo compartido
   hooks/
   lib/
   features/
     carrito/
-      api/          # pedidos al servidor
+      api/      # pedidos al servidor
       components/
       hooks/
     catalogo/
@@ -59,10 +59,10 @@ Vertical slices agrega `logica/`:
 ```text
 features/
   carrito/
-    api/            # pedidos al servidor
-    components/     # pantallas y piezas
-    hooks/          # conectan la pantalla con la lógica
-    logica/         # reglas y pasos de cada acción
+    api/          # pedidos al servidor
+    components/   # pantallas y piezas
+    hooks/        # unen pantalla y lógica
+    logica/       # reglas y pasos
 ```
 
 El código de `logica/` no conoce la pantalla ni la red. Lo que necesita de afuera lo recibe como parámetro:
@@ -71,7 +71,7 @@ El código de `logica/` no conoce la pantalla ni la red. Lo que necesita de afue
 export async function aplicarCupon(
   total: number,
   codigo: string,
-  buscar: (codigo: string) => Promise<number>,
+  buscar: (c: string) => Promise<number>,
 ) {
   if (total < 1000) return total
   return total - (await buscar(codigo))
@@ -81,8 +81,9 @@ export async function aplicarCupon(
 El hook le pasa la función de `api/`. La prueba le pasa una de mentira, y la regla se prueba sola:
 
 ```ts
-// compra chica: el cupón no vale y devuelve 500
-await aplicarCupon(500, 'VERANO', async () => 100)
+// compra chica: no vale, devuelve 500
+const falso = async () => 100
+await aplicarCupon(500, 'VERANO', falso)
 ```
 
 ## 5. Qué se usa desde afuera

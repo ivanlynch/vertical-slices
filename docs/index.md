@@ -1,79 +1,65 @@
----
-layout: page
-sidebar: false
-title: Inicio
----
+# Vertical slices
 
-<div class="portada">
+Vertical slices es una forma de ordenar el código de una aplicación con pantallas. El código se agrupa por **feature**, que es cada cosa que hace el usuario, como usar el carrito o mirar el catálogo.
 
-<div class="hero">
-<div class="hero-texto">
-<p class="marca">Vertical slices</p>
-<h1>Todo lo del carrito, en una sola carpeta</h1>
-<p class="bajada">Una forma de ordenar tu aplicación por lo que el usuario hace, y no por tipo de archivo.</p>
-<p class="acciones">
-<a class="boton principal" href="/introduccion">Ver cómo funciona</a>
-<a class="boton" href="/empezar">Usarla en un proyecto</a>
-</p>
-</div>
+## Problema que resuelve
 
-<div class="comparacion" role="group" aria-label="Los mismos archivos ordenados de dos maneras">
-<div class="lado">
-<p class="rotulo">Por tipo de archivo</p>
-<ul>
-<li class="carpeta">app/</li>
-<li class="mio">PantallaCarrito</li>
-<li>PantallaCatálogo</li>
-<li class="carpeta">components/</li>
-<li class="mio">FilaCarrito</li>
-<li>TarjetaProducto</li>
-<li class="carpeta">hooks/</li>
-<li class="mio">useCarrito</li>
-<li>useCatálogo</li>
-</ul>
-<p class="saldo">El carrito está en <b>3 carpetas</b></p>
-</div>
-<div class="lado nuevo">
-<p class="rotulo">Por feature</p>
-<ul>
-<li class="carpeta">features/carrito/</li>
-<li class="mio">PantallaCarrito</li>
-<li class="mio">FilaCarrito</li>
-<li class="mio">useCarrito</li>
-<li class="carpeta">features/catalogo/</li>
-<li>PantallaCatálogo</li>
-<li>TarjetaProducto</li>
-<li>useCatálogo</li>
-</ul>
-<p class="saldo">El carrito está en <b>1 carpeta</b></p>
-</div>
-</div>
-</div>
+Muchos proyectos agrupan por tipo de archivo. Para cambiar algo del carrito hay que tocar varias carpetas:
 
-<h2>Qué hay dentro de una feature</h2>
+```text
+app/
+  PantallaCarrito     # carrito
+  PantallaCatalogo
+components/
+  FilaCarrito         # carrito
+  TarjetaProducto
+hooks/
+  useCarrito          # carrito
+  useCatalogo
+```
 
-<dl class="partes">
-<div><dt>components/</dt><dd>Lo que se ve: pantallas y piezas.</dd></div>
-<div><dt>hooks/</dt><dd>Conectan la pantalla con la lógica.</dd></div>
-<div><dt>logica/</dt><dd>Las reglas: «el cupón no vale para compras chicas».</dd></div>
-<div><dt>api/</dt><dd>Los pedidos al servidor.</dd></div>
-<div class="puerta"><dt>index.ts</dt><dd>La puerta: lo único que se usa desde afuera.</dd></div>
-</dl>
+## Estructura
 
-<h2>Pedísela a tu asistente</h2>
+Con vertical slices, lo de cada feature queda junto:
 
-<p>La skill le enseña esta arquitectura a tu asistente de programación.</p>
+```text
+app/              # rutas y armado
+features/
+  carrito/
+    components/   # pantallas y piezas
+    hooks/        # unen pantalla y lógica
+    logica/       # reglas y pasos
+    api/          # pedidos al servidor
+    index.ts      # lo que se expone
+  catalogo/
+```
 
-<div class="vp-doc">
+Una feature no importa a otra. Si necesita algo de ella, lo pide como parámetro y `app/` se lo entrega.
+
+## Ventajas y costos
+
+| Ventaja | Costo |
+|---|---|
+| Un cambio queda en una carpeta. | Hay que decidir a qué feature pertenece cada cosa. |
+| Las reglas se prueban sin pantalla ni servidor. | Hay que pasar las dependencias como parámetros. |
+| Lo interno de una feature se cambia sin romper a quien la usa. | El `index.ts` puede agrandar la aplicación con herramientas como Vite. |
+
+En una aplicación de una o dos pantallas que no va a crecer, no conviene: alcanza con ordenar por tipo de archivo.
+
+## Instalar la skill
+
+La skill le enseña la arquitectura a un asistente de programación:
 
 ```bash
 npx skills add ivanlynch/vertical-slices
 ```
 
-</div>
+::: warning Versión de la skill
+La skill y su chequeo todavía usan las carpetas anteriores (`ui/`, `aplicacion/`, `dominio/` e `infraestructura/`), igual que las páginas Capas, Reglas y Ejemplos.
+:::
 
-<p>Después pedí la tarea: «creá la feature de favoritos con vertical slices».</p>
+## Seguir leyendo
 
-<p class="pie">¿Querés comparar primero? Mirá las <a href="/arquitecturas/">arquitecturas comunes</a>.</p>
-
-</div>
+- [Introducción](./introduccion): cómo se llega a esta estructura, paso a paso.
+- [Arquitecturas comunes](./arquitecturas/): otras formas de ordenar el mismo carrito.
+- [Empezar](./empezar): cómo aplicarla en un proyecto.
